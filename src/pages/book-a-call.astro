@@ -18,7 +18,7 @@ const hasBooking = Boolean(SITE.bookingUrl);
       {hasBooking ? (
         <>
           <p class="mt-3">Pick a time that works for you. You will get a calendar invite with the call details.</p>
-          <a href={SITE.bookingUrl} class="btn-primary mt-6" rel="noopener">Open the booking calendar<span class="sr-only"> (opens Google Calendar)</span></a>
+          <a href={SITE.bookingUrl} class="btn-primary mt-6" target="_blank" rel="noopener">Open the booking calendar<span class="sr-only"> (opens Google Calendar in a new tab)</span></a>
         </>
       ) : (
         <>
