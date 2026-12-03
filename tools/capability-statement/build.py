@@ -38,7 +38,7 @@ T = {
   data_h="Company data",
   data=[("Legal name","Heart Cadence Inc."),("PBN","794978619PG0001"),("Location","Brantford, Ontario"),("Service area","Across Canada"),("Language of service","English"),("Partners","Authorized ManageEngine reseller"),("Website","heartcadence.com"),("Email","info@heartcadence.com")],
   reg_h="Registration status",
-  reg=[("Procurement Business Number","Issued"),("Contract Security Program clearance","Planned"),("Supply arrangements (TBIPS, ProServices)","Planned"),("Black business certification (BEBC)","Planned")],
+  reg=[("Procurement Business Number","Issued")],
   past_h="Past performance", past="HCI is a new company. We have no completed Government contracts to list yet. We will add them as they happen.",
  ),
  "fr": dict(
@@ -59,7 +59,7 @@ T = {
   data_h="Données de l’entreprise",
   data=[("Raison sociale","Heart Cadence Inc."),("NEA","794978619PG0001"),("Emplacement","Brantford (Ontario)"),("Territoire","Partout au Canada"),("Langue de service","Anglais"),("Partenaires","Revendeur autorisé ManageEngine"),("Site Web","heartcadence.com"),("Courriel","info@heartcadence.com")],
   reg_h="État des inscriptions",
-  reg=[("Numéro d’entreprise-approvisionnement","Obtenu"),("Habilitation du Programme de sécurité des contrats","Prévue"),("Arrangements en matière d’approvisionnement (SPICT, ProServices)","Prévus"),("Certification d’entreprise noire (BEBC)","Prévue")],
+  reg=[("Numéro d’entreprise-approvisionnement","Obtenu")],
   past_h="Rendement antérieur", past="HCI est une nouvelle entreprise. Nous n’avons pas encore de contrats gouvernementaux terminés à présenter. Nous les ajouterons au fur et à mesure.",
  ),
 }
