@@ -8,6 +8,8 @@ import pathlib, re, html
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+# Business phone shown on both PDFs (KB-7). Leave empty to leave it off.
+PHONE = "519-577-1449"
 FONTS = ROOT / "node_modules/@fontsource-variable"
 LOGO = (ROOT / "public/images/heart-cadence-logo-colour.svg").read_text()
 
@@ -19,7 +21,7 @@ def site_codes():
 
 T = {
  "en": dict(
-  file="heart-cadence-capability-statement-en.pdf", lang="en", title="Capability Statement", date="November 2026",
+  file="heart-cadence-capability-statement-en.pdf", lang="en", title="Capability Statement", date="December 2026",
   intro="Heart Cadence Inc. (HCI) helps Canadian businesses choose, set up and run the phone, contact centre, network, security and service desk tools their teams and customers rely on. We also help vendors become Government-ready and submit stronger bids.",
   comp_h="Core competencies",
   comp=["Customer experience and journey design","Service desk and IT service management (ITSM)","Business phones (UCaaS) and contact centre (CCaaS)","Networks and connectivity","Cybersecurity","Cloud and infrastructure","Mobility and IoT","Government procurement readiness and bids"],
@@ -40,7 +42,7 @@ T = {
   past_h="Past performance", past="HCI is a new company. We have no completed Government contracts to list yet. We will add them as they happen.",
  ),
  "fr": dict(
-  file="heart-cadence-enonce-de-capacites-fr.pdf", lang="fr", title="Énoncé de capacités", date="Novembre 2026",
+  file="heart-cadence-enonce-de-capacites-fr.pdf", lang="fr", title="Énoncé de capacités", date="Décembre 2026",
   intro="Heart Cadence Inc. (HCI) aide les entreprises canadiennes à choisir, mettre en place et gérer les outils de téléphonie, de centre de contact, de réseau, de sécurité et de centre de services sur lesquels comptent leurs équipes et leurs clients. Nous aidons aussi les fournisseurs à se préparer aux marchés publics et à présenter de meilleures soumissions.",
   comp_h="Compétences principales",
   comp=["Expérience client et parcours client","Centre de services et gestion des services TI (ITSM)","Téléphonie d’affaires (UCaaS) et centre de contact (CCaaS)","Réseaux et connectivité","Cybersécurité","Infonuagique et infrastructure","Mobilité et IdO","Préparation aux marchés publics et soumissions"],
@@ -99,7 +101,7 @@ def build(lang, unspsc, naics):
     side_kv = "".join(f"<tr><td>{e(k)}</td><td>{e(v)}</td></tr>" for k, v in t["data"])
     side_reg = "".join(f"<tr><td>{e(k)}</td><td>{e(v)}</td></tr>" for k, v in t["reg"])
     doc = f"""<!doctype html><html lang="{t['lang']}"><head><meta charset="utf-8"><title>Heart Cadence Inc. {e(t['title'])}</title><style>{css}</style></head><body><div class="page">
-<div class="top">{LOGO}<div class="contact"><b>PBN 794978619PG0001</b><br>info@heartcadence.com<br>heartcadence.com<br>{e(t['date'])}</div></div>
+<div class="top">{LOGO}<div class="contact"><b>PBN 794978619PG0001</b><br>{(e(PHONE) + '<br>') if PHONE else ''}info@heartcadence.com<br>heartcadence.com<br>{e(t['date'])}</div></div>
 <h1>{e(t['title'])}</h1><p class="intro">{e(t['intro'])}</p>
 <div class="cols"><div>
 <h2>{e(t['comp_h'])}</h2><ul class="comp">{li(t['comp'])}</ul>
@@ -128,7 +130,7 @@ def main():
             pg = b.new_page()
             pg.goto(htm.as_uri()); pg.wait_for_timeout(500)
             h = pg.evaluate("document.querySelector('.page').scrollHeight")
-            pg.pdf(path=str(out / T[lang]["file"]), format="Letter", print_background=True, prefer_css_page_size=True)
+            pg.pdf(path=str(out / T[lang]["file"]), format="Letter", print_background=True, prefer_css_page_size=True, tagged=True, outline=True)
             print(lang, "page height px", h)
         b.close()
 
