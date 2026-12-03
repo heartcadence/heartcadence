@@ -40,7 +40,7 @@ Company facts (email, PBN, location) live in `src/site.ts`. Change them there, n
 
 ## Brand rules for copy
 
-No em-dashes. No exclamation marks. No "unlock," "seamless," "leverage," or "empower." Never promise wins or suggest government connections. Never publish pricing or success-fee language until a lawyer has reviewed it.
+No em-dashes. No exclamation marks. No "unlock," "seamless," "leverage," or "empower." Never promise wins or suggest government connections. Never publish pricing, success-fee or commission language without Jason's approval (no lawyer review, decision Dec 3, 2026).
 
 ## Scorecards
 
