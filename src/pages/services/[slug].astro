@@ -104,6 +104,18 @@ const schema = {
     </ol>
   </section>
 
+  {page.managed && (
+    <section id="after-go-live" class="scroll-mt-6 container-site mt-16" aria-labelledby="managed-heading">
+      <div class="card-hover rounded-[var(--radius-md)] bg-surface-alt border border-border p-6 md:p-8">
+        <h2 id="managed-heading">{page.managed.heading}</h2>
+        <p class="mt-4 max-w-3xl">{page.managed.text}</p>
+        <ul class="mt-4 list-disc pl-5 grid gap-2 md:grid-cols-2 md:gap-x-10">
+          {page.managed.items.map((m) => <li>{m}</li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
   {providers.length > 0 && (
     <section class="container-site mt-16" aria-labelledby="providers-heading">
       <h2 id="providers-heading">Providers we work with</h2>
@@ -150,7 +162,7 @@ const schema = {
     </div>
   </section>
 
-  <CtaBand title={page.cta.title} text={page.cta.text} />
+  <CtaBand title={page.cta.title} text={page.cta.text} adviceLink={Boolean(page.managed)} />
 </Base>
 
 <style>

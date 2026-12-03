@@ -1,8 +1,9 @@
 ---
-interface Props { title?: string; text?: string }
+interface Props { title?: string; text?: string; adviceLink?: boolean }
 const {
   title = 'See if we are a good fit',
   text = 'Book a short call. We will ask about your business, your tools and where you want to be. You will leave with clear next steps, whether or not we work together.',
+  adviceLink = false,
 } = Astro.props;
 ---
 <section class="container-site mt-16">
@@ -10,6 +11,7 @@ const {
     <div class="max-w-2xl">
       <h2>{title}</h2>
       <p class="mt-3">{text}</p>
+      {adviceLink && <p class="mt-3"><a href="/how-we-work/#ongoing-advice">Already working with us? Ask about ongoing advice.</a></p>}
     </div>
     <a href="/book-a-call/" class="btn-primary mt-6 md:mt-0 shrink-0">Book a call</a>
   </div>

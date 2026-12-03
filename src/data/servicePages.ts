@@ -17,6 +17,7 @@ export interface ServicePage {
   area?: string; // filter on /technology-providers/
   areaLabel?: string;
   lead: { name: string; role: string; text: string; certs?: string[] };
+  managed?: { heading: string; text: string; items: string[] }; // after go-live section
   faqs: { q: string; a: string }[];
   cta: { title: string; text: string };
 }
@@ -118,11 +119,24 @@ export const servicePages: ServicePage[] = [
       role: 'Jason K. McEwan and Rory Stennett',
       text: 'Jason brings about 20 years in IT. Rory brings deep expertise in customer experience and customer journey design, so the setup works for your customers as well as your team.',
     },
+    managed: {
+      heading: 'After go-live, we keep it running',
+      text: 'Phone and contact centre systems need steady changes. Staff join and leave, hours change, and call flows need tuning. With a managed service, the provider runs the platform and HCI handles the changes with you.',
+      items: [
+        'Add, move and remove users and phone numbers',
+        'Update menus, hours and holiday messages',
+        'Review call reports for wait times, missed calls and where callers get stuck',
+        'Suggest routing changes based on what the reports show',
+        'Raise problems with the provider and follow up until they are fixed',
+        'Check costs and contract terms before renewal',
+      ],
+    },
     faqs: [
       { q: 'What is the difference between UCaaS and CCaaS?', a: 'UCaaS is your business phone system, with calling, video and chat for staff. CCaaS is a contact centre platform for teams that handle customer calls and messages, with queues, routing and reporting.' },
       { q: 'Can we keep our phone numbers?', a: 'In most cases, yes. We manage the number transfer with your new provider.' },
       { q: 'Do you only recommend one brand?', a: 'No. We work with many providers and recommend the one that fits your business.' },
       { q: 'What happens to our old copper lines?', a: 'We help you move them to internet or cellular options before they are retired.' },
+      { q: 'Can you manage the system after it is set up?', a: 'Yes. We can arrange a managed service and stay your contact for changes, problems and renewals. You do not need your own phone system staff.' },
     ],
     cta: { title: 'Thinking about switching phone systems?', text: 'Book a call. We will look at what you have today and compare the options that fit.' },
   },
@@ -210,10 +224,22 @@ export const servicePages: ServicePage[] = [
       ...jason,
       text: 'Jason has about 20 years in IT and leads technology work for HCI clients.',
     },
+    managed: {
+      heading: 'Ongoing protection, not a one-time fix',
+      text: 'Threats change, staff change, and insurers ask new questions each year. After the first fixes are in place, a managed security service keeps watch. HCI stays your contact so nothing slips.',
+      items: [
+        'Around-the-clock monitoring and response from a managed security provider',
+        'Endpoint protection and updates kept current',
+        'Staff security training and practice phishing emails',
+        'A yearly review of your risks and your insurer\'s required controls',
+        'HCI working with the provider\'s response team if something happens',
+      ],
+    },
     faqs: [
       { q: 'What is managed detection and response?', a: 'A service where a security team watches your systems around the clock and responds to threats, so you do not need your own security staff.' },
       { q: 'Where should a small business start?', a: 'Usually with an assessment. It shows your biggest risks so you can fix the most important things first.' },
       { q: 'Can you help with cyber insurance requirements?', a: 'Yes. We help you understand the controls your insurer asks for and set up the ones you are missing.' },
+      { q: 'What happens after the assessment?', a: 'We rank the fixes by risk and cost, set up the services you choose, then check in each year so your protection keeps up with new threats and insurance rules.' },
     ],
     cta: { title: 'Not sure where your risks are?', text: 'Book a call. We will talk about your setup and where to start.' },
   },
@@ -253,10 +279,21 @@ export const servicePages: ServicePage[] = [
     area: 'Networking and connectivity',
     areaLabel: 'networking and connectivity',
     lead: { ...jason, text: 'Jason has about 20 years in IT and leads technology work for HCI clients.' },
+    managed: {
+      heading: 'One contact for every site',
+      text: 'With several locations, outages and renewals add up fast. After go-live, the providers run the links and HCI keeps track of all of them for you.',
+      items: [
+        'Network monitoring with alerts when a site or link goes down',
+        'Follow-up with the carrier until a problem is fixed',
+        'One renewal calendar for every location and contract',
+        'New or moved sites added to the same plan',
+      ],
+    },
     faqs: [
       { q: 'What is SD-WAN?', a: 'Software that connects your locations over one or more internet links and sends each app over the best path. It keeps you online if one link fails.' },
       { q: 'Do we need a backup connection?', a: 'If your business stops when the internet is down, yes. A 4G or 5G backup is often a low-cost way to stay online.' },
       { q: 'Can you handle several locations?', a: 'Yes. We compare providers for each address and give you one plan and one point of contact.' },
+      { q: 'Who do we call when the internet goes down?', a: 'Call the provider\'s support line first for the fastest fix. If the problem drags on, call us and we follow up with the carrier until it is solved.' },
     ],
     cta: { title: 'Tired of slow or unreliable internet?', text: 'Book a call. We will look at your locations and what fits.' },
   },
@@ -295,10 +332,22 @@ export const servicePages: ServicePage[] = [
     area: 'Cloud and managed services',
     areaLabel: 'cloud and infrastructure',
     lead: { ...jason, text: 'Jason has about 20 years in IT and leads technology work for HCI clients.' },
+    managed: {
+      heading: 'After the move',
+      text: 'Moving to the cloud is the start, not the end. A managed IT service keeps your systems patched, backed up and supported. HCI keeps an eye on cost and stays your one contact.',
+      items: [
+        'Monitoring and patching through a managed IT provider',
+        'A help desk your staff can call, run by the provider',
+        'Backup checks and restore tests on a set schedule',
+        'Regular reviews of cloud bills and software licences',
+        'One contact for changes, problems and renewals',
+      ],
+    },
     faqs: [
       { q: 'Should everything move to the cloud?', a: 'Not always. Some systems run better or cost less on site or in a data centre. We look at each one.' },
       { q: 'How do we know our backups work?', a: 'By testing a restore. We set up backups and a simple test schedule so you know they work before you need them.' },
       { q: 'Can you help lower our cloud or licence costs?', a: 'Yes. We review what you pay for and what you use, and show where to cut.' },
+      { q: 'Do you replace our IT person?', a: 'Not unless you want us to. We can work alongside your IT staff, or arrange a managed IT service so your business does not depend on one person.' },
     ],
     cta: { title: 'Planning a move to the cloud?', text: 'Book a call. We will look at your systems and where to start.' },
   },
