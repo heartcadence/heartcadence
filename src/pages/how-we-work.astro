@@ -22,6 +22,13 @@ const steps = [
   },
 ];
 
+const advice = [
+  { title: 'Technology roadmap', text: 'What to replace, add or drop over the next one to three years.' },
+  { title: 'Contract reviews', text: 'A second look at renewals, quotes and proposals before you sign.' },
+  { title: 'Customer experience reviews', text: 'How customers reach you and where they get stuck.' },
+  { title: 'Service desk reviews', text: 'Ticketing, service levels and processes based on ITIL 4 practices.' },
+];
+
 const principles = [
   { title: 'One point of contact', text: 'You always know who to call.' },
   { title: 'Plain language', text: 'No jargon. If something is unclear, we explain it.' },
@@ -48,6 +55,27 @@ const principles = [
         </li>
       ))}
     </ol>
+  </section>
+
+  <section id="ongoing-advice" class="scroll-mt-6 container-site mt-16" aria-labelledby="advice-heading">
+    <div class="max-w-3xl">
+      <h2 id="advice-heading">Ongoing advice after your project</h2>
+      <p class="mt-4">
+        Once your tools are running, you may want a steady advisor instead of starting from scratch each time something changes. We offer ongoing advice to businesses we have worked with on a project. You get the same people who already know your setup.
+      </p>
+    </div>
+    <ul class="mt-6 grid gap-4 md:grid-cols-2">
+      {advice.map((a) => (
+        <li class="card-hover rounded-[var(--radius-md)] bg-surface-alt border border-border p-6">
+          <h3>{a.title}</h3>
+          <p class="mt-2">{a.text}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="mt-6 max-w-3xl">
+      We agree on the scope and how often we meet. Then we check in on that schedule and flag anything that needs your attention.
+    </p>
+    <p class="mt-4"><a href="/book-a-call/" class="btn-primary">Ask about ongoing advice</a></p>
   </section>
 
   <section class="container-site mt-16">

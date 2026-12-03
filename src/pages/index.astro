@@ -55,11 +55,17 @@ const reasons = [
   { title: 'Real experience', text: 'About 20 years in IT, ITIL 4 certified service management, and deep customer experience expertise.' },
 ];
 
+const turnkey = [
+  { title: 'Choose', text: 'We compare the providers that fit your size, budget and locations, and recommend one.' },
+  { title: 'Set up', text: 'We manage the order, the install and the switch-over with you.' },
+  { title: 'Keep it running', text: 'The provider runs the service day to day. HCI stays your one contact for changes, problems and renewals.' },
+];
+
 const steps = [
   { title: 'Fit call', text: 'A short call to understand your business and goals.' },
   { title: 'Review', text: 'We look at your current tools, costs and where customers get stuck.' },
   { title: 'Plan', text: 'A clear recommendation with options, owners and dates.' },
-  { title: 'Set up and support', text: 'We manage the setup with you and stay your point of contact.' },
+  { title: 'Set up and support', text: 'We manage the setup with you. After go-live, we can keep it running as a managed service, with HCI as your one contact.' },
 ];
 ---
 <Base
@@ -114,6 +120,25 @@ const steps = [
         </li>
       ))}
     </ul>
+  </section>
+
+  <section class="container-site pb-14" aria-labelledby="turnkey-heading">
+    <div class="max-w-3xl">
+      <h2 id="turnkey-heading">Choose it, set it up, keep it running</h2>
+      <p class="mt-4">
+        Most businesses do not want another project. They want tools that work. We take a service from the first comparison to day-to-day running, so your team is not left managing vendors.
+      </p>
+    </div>
+    <ol class="mt-8 grid gap-4 md:grid-cols-3">
+      {turnkey.map((t, i) => (
+        <li class="card-hover rounded-[var(--radius-md)] bg-surface-alt border border-border p-6">
+          <p class="text-sm font-semibold text-text-muted">{i + 1}</p>
+          <h3 class="mt-1">{t.title}</h3>
+          <p class="mt-2">{t.text}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="mt-6"><a href="/services/" class="font-semibold">See how each service works</a></p>
   </section>
 
   <section class="bg-surface border-y border-border">
