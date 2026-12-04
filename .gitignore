@@ -43,3 +43,9 @@ npm-debug.log*
 tmp/
 scratch/
 Thumbs.db
+
+# --- Claude Code instruction files are LOCAL ONLY (an auto-loaded file in a public repo is a prompt-injection surface) ---
+CLAUDE.md
+**/CLAUDE.md
+CLAUDE.local.md
+.claude/
