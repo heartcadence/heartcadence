@@ -1,0 +1,7 @@
+// Used ONLY by the booking tests (tests/booking/helpers.ts). Not the project's Cloudflare settings, and never placed
+// at the repository root, where Cloudflare could read it. The id below is a dummy: the tests use a throwaway in-memory database.
+{
+  "name": "hci-booking-tests",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [{ "binding": "BOOKING_DB", "database_name": "hci-bookings-test", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}

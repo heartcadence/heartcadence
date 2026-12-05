@@ -1,0 +1,108 @@
+# Booking (feature B5)
+
+Free, on-site booking for a "promotional free call". The visitor picks a time from the real calendar, the server creates the Google Calendar event, emails a plain-text confirmation, and only then does the page report a booking. Switch: `PUBLIC_FEATURE_BOOKING`. With it off (or anything other than exactly `true`), `/book-a-call/` is today's page and `/api/booking/*` answers 404.
+
+Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unproven against the real service. Nothing here is live until the owner-only steps below are done.
+
+## The visitor's path
+1. **About your call**: questions from `src/data/bookingQuestions.ts` (placeholders until Jason's template arrives).
+2. **Your details**: name, email, optional company, and the promotion acknowledgement. This is where a payment step would sit in the cxstrategyhub order; here it is empty on purpose. There is no payment code.
+3. **Pick a time**: open times in Eastern Time, a Turnstile check, then Book.
+4. **Booked**: the confirmed time, video link, and a note that a confirmation email was sent.
+
+`track('booking_confirmed')` runs in the page only after the server returns a confirmed booking. It does nothing until the analytics feature registers a sink.
+
+## Files
+| Path | Role |
+| --- | --- |
+| `functions/api/booking/slots.ts`, `create.ts` | The two routes (thin; they switch off with the flag) |
+| `functions/_lib/booking/*.ts` | Logic: `config.ts` (all numbers), `time.ts`, `create.ts`, `slots.ts`, `google.ts`, `gmail.ts`, `turnstile.ts`, `db.ts`, `validate.ts`, `emails.ts`, `eventId.ts`, `http.ts` |
+| `migrations/booking/0001_init.sql` | The `bookings` table (new database, additive) |
+| `src/components/booking/BookingFlow.astro`, `src/scripts/booking.ts`, `src/styles/booking.css` | The page flow |
+| `src/data/bookingQuestions.ts`, `src/data/bookingCopy.ts` | Questions and words, as data |
+| `src/headers/booking.ts` (+ one line in `src/headers/index.ts`) | Adds Turnstile hosts to the CSP, only when the flag is on and a site key is set |
+| `tests/booking/` | Tests: `npm run test:booking` |
+
+## Rules in force (all in `functions/_lib/booking/config.ts`)
+30 minute calls; America/Toronto; starts every 30 minutes from 9:00 to 16:30 so every call ends by 17:00; Monday to Friday `[CONFIRM]`; 4 hours notice and 14 days ahead (adjustable); no buffer between calls `[CONFIRM]`; Google Meet link added `[CONFIRM]`; at most 3 bookings per email per day and 5 per coded IP per hour.
+
+## Data flow
+1. The page asks `GET /api/booking/slots`. The Function builds candidate times, asks Google free/busy for the real calendar, removes anything busy, and removes times held in the database. A calendar that cannot be read is a failure (503), never "everything is free". Results are reused for 20 seconds inside one running instance.
+2. The page posts `POST /api/booking/create`: same origin and JSON only, then validation, then a **replay check** (see below), Turnstile, abuse limits, a live free/busy check for exactly that slot, a claim in D1, the Google event, the confirmed mark, then two emails.
+3. The booking id is a hash of the visitor's email and the slot start, in base32hex (`hcb` plus 32 characters of 0-9 and a-v). It is the Google event id and the database key, so a retry cannot create a second event.
+4. **Replay**: if a confirmed row with that id exists, the stored answer is returned and nothing else happens (no Turnstile, no Google, no email). A Turnstile token can be used once, so a real retry could not pass it; a replay writes nothing, so skipping it gives nothing away.
+5. **Double booking**: a partial unique index allows one `pending` or `confirmed` row per slot start. Two visitors pressing Book together: one wins, the other gets 409. A claim that never finished frees its slot after 3 minutes.
+6. **Retry after an unfinished attempt**: if a row for this id is `pending` or `failed` (Google answered with an error after making the event, or the Function stopped before the confirmed mark, or a double click), the Function asks Google for the event with that id first. If it exists and is not cancelled, the booking is real: the row is marked confirmed, the emails are sent only if the row shows they were not and this request is the one that moved the row to confirmed (the mark is conditional, so two overlapping requests cannot both send them), and the visitor gets the confirmed answer. This runs before the free/busy check, which would see our own event as busy.
+7. If Google fails after the claim, the row is marked `failed` (freeing the slot) and the visitor sees the email fallback. If Google already has the event (a 409 from Google), that counts as success. If the event was deleted on the calendar, Google keeps the id, so that visitor gets 409 for that slot and picks another.
+
+## What is stored, and for how long
+Table `bookings` in D1 `hci-bookings`: name, email, company, answers to the questions, the slot, status, the video link, a coded IP (SHA-256 with a fixed prefix, not the address), user agent, whether the emails went, and any email error text. Retention `[CONFIRM with Jason]`: a row is deleted 24 months after the call date; the coded IP is cleared after 30 days. Clean-up runs after each booking. Google holds the event (name, email, answers in the description) until someone deletes it on the calendar; the database does not do that.
+Needed for the privacy page before launch (Jason owns the wording): what is collected for a booking, that Google Calendar and Gmail process it, that Cloudflare Turnstile runs on the booking step, and the retention above. This PR does not edit `privacy.astro`.
+
+## Settings
+Cloudflare Pages > Settings, for Production and for Preview.
+| Name | Kind | Notes |
+| --- | --- | --- |
+| `BOOKING_DB` | D1 binding | **Not `DB`**: the scorecards database already uses `DB`. Production: `hci-bookings`; Preview: `hci-bookings-dev` |
+| `PUBLIC_FEATURE_BOOKING` | variable | `true` to turn on. Read at build time (page) and at run time (Functions). Preview and Production are separate |
+| `PUBLIC_TURNSTILE_SITE_KEY` | variable (build time) | Public. Preview: `1x00000000000000000000AA` (Cloudflare's always-pass test key). Production: the real widget key |
+| `TURNSTILE_SECRET_KEY` | secret | Preview: `1x0000000000000000000000000000000AA` (always-pass test secret). Production: the real secret |
+| `GOOGLE_CALENDAR_ID` | variable | The real calendar id (not `primary`). Preview: a separate test calendar |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` | existing | Shared with the scorecard. The refresh token must be re-minted with `calendar.events` and `calendar.freebusy` as well as `gmail.send`; prove Gmail still sends afterwards |
+| `BOOKING_NOTIFY_TO` | variable, optional | Where the owner notice goes; falls back to `NOTIFY_TO`. Preview: the address Jason names |
+| `BOOKING_TEST_LABEL` | variable, optional | Text such as `[TEST]` put in front of subjects and event titles. Set it in Preview |
+Test values for Turnstile are from Cloudflare's "Test your Turnstile implementation" page, read 2026-12-05. The Content Security Policy hosts (`challenges.cloudflare.com` in `script-src` and `frame-src`) are from its "Content Security Policy" page, same date. A local build with the flag on ran the Turnstile test widget under the enforcing policy; repeat that check on the first Preview.
+
+## Owner-only steps (Jason, in order)
+1. Create D1 databases `hci-bookings` and `hci-bookings-dev`. Run `migrations/booking/0001_init.sql` on each (dashboard console, or Wrangler: `wrangler d1 execute <name> --remote --file migrations/booking/0001_init.sql`).
+2. Add the `BOOKING_DB` binding (Production and Preview) to the Pages project, then redeploy.
+3. Create the Turnstile widget (hostnames: heartcadence.com and the preview host; a widget allows 10). Add the site key and secret.
+4. Create the test calendar. Re-mint the Google refresh token with the Calendar scopes and update the secret (run `wrangler pages secret put` in a separate terminal, never at the Claude prompt: it can store an empty value; prove it by effect).
+5. Preview: set the flag, test calendar id, test keys, notify address and test label. Make one test booking; check the event, both emails and the row.
+6. Production: approve the wording, questions, emails and privacy text; set real keys and the calendar id; set the flag. If the Production build fails with a message about placeholders, that is the guard working: approve the wording in `src/data/bookingCopy.ts` (set `copyApproved`) and replace the placeholder questions first.
+
+## Draft emails (for Jason to approve; plain text, no attachments)
+Visitor, subject `Your call with Heart Cadence Inc.: Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`:
+
+    Hello Test Person,
+
+    Your promotional free call with Heart Cadence Inc. is booked.
+
+    When: Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time
+    Video link: https://meet.google.com/...
+
+    What to expect
+    - (the four points on the page)
+
+    Good to have ready
+    - (the three points on the page)
+
+    If you need to change the time or cancel, reply to this email or write to info@heartcadence.com.
+    Your booking reference is hcb...
+
+    Heart Cadence Inc.
+    Brantford, Ontario
+
+Owner notice, subject `New booking: Test Person, Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`: lines `Name:`, `Company:`, `Email:`, `When:`, `Video link:`, the answers, `Booking reference:` and a reply hint. Google also sends the visitor its own calendar invitation, so a visitor receives two messages. `[CONFIRM]` that is acceptable, or switch `sendUpdates` off in `google.ts` and rely on our email.
+
+## Failure behaviour
+Every failure is JSON, never a bare 500, and the page offers "email us at info@heartcadence.com". Calendar not set up or token refused: slots 503. Database missing: 503. Turnstile down or secret missing: 503 (fails closed). Emails fail: the booking still stands, the page says the email could not be sent, and the row records why. Google fails at create: row `failed`, slot freed, visitor told to email. To free a slot after deleting an event by hand, set that row's `status` to `cancelled`.
+
+## How to unwind
+1. **Switch the flag off** (Production variable, then a new build). The page returns to the Google appointment link and the API answers 404. Nothing else is needed for a pause.
+2. To remove the code, squash-revert this PR on `dev`. To re-adopt after a revert, revert the revert; the Production flag stays off until Jason flips it.
+3. **What survives a revert**: the `hci-bookings` database and every booked call, which must still be honoured (they are also on the Google calendar); the Google grant (Calendar scopes) on the refresh token; the Turnstile widget; the Pages settings. A revert removes the code only.
+4. Removing the data is a separate, deliberate step, not run by any PR. Export first (`wrangler d1 export hci-bookings --remote --output bookings.sql`; keep it off synced folders), then drop, only after Jason agrees: `DROP TABLE bookings;` on each database. If it is dropped, a later revert-of-the-revert will not recreate it (the migration is marked applied); run `0001_init.sql` again by hand.
+5. Do not revoke the Google grant: Gmail for the scorecard uses it. Deleting the Calendar scopes means re-minting the token.
+
+## Known debt and limits
+- `functions/_lib/booking/gmail.ts` copies the send logic in `functions/api/scorecard.ts` (text only). Temporary: delete it and import the shared helper when `src/lib/server/gmail.ts` exists.
+- Flag off keeps `/book-a-call/` byte-identical, but `package.json` gains the `test:booking` script and `src/headers/index.ts` gains one line.
+- Not proven against real Google: Meet link creation, free/busy on a Workspace calendar, the 409 paths. The tests use a fake Google. Prove each once in Preview.
+- Free tier: a booking uses about 4 D1 writes and 6 outbound calls; the slot list uses one D1 read and, at most every 20 seconds per instance, one free/busy call.
+
+## Run the tests
+`npm run test:booking`. A real local D1 in memory, a fake Google, Gmail and Turnstile, dummy values only, one test file at a time (a stray `workerd` after a hung run holds the state: stop it first). To try the Functions in the Wrangler dev server without a config file: build with the flag and a test site key, then `wrangler pages dev dist --d1 BOOKING_DB=<any-id> --persist-to <folder> --binding PUBLIC_FEATURE_BOOKING=true ...`. Never place a `wrangler.toml` in the project root.
+
+## Placeholder guard `[CONFIRM]`
+A build with the flag on, `CF_PAGES_BRANCH` equal to `main`, and unapproved wording or questions fails on purpose. This assumes the Production branch of the Pages project is `main` `[CONFIRM with Jason in the dashboard]`; if it is another branch the guard does not fire there.

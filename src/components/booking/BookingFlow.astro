@@ -1,0 +1,35 @@
+---
+// The booking flow (feature B5). Rendered by src/pages/book-a-call.astro only when PUBLIC_FEATURE_BOOKING is "true".
+// The words come from src/data/bookingCopy.ts, the questions from src/data/bookingQuestions.ts, the engine from src/scripts/booking.ts.
+import { BOOKING_COPY, assertBookingCopyReady } from '../../data/bookingCopy';
+import { BOOKING_QUESTIONS, bookingQuestionsAreFinal } from '../../data/bookingQuestions';
+import { SITE } from '../../site';
+// The styles are read as text and written into the page here, so they exist only when this component renders.
+// A normal CSS import would add them to /book-a-call/ even with the booking switch off, and the page must stay identical.
+import css from '../../styles/booking.css?raw';
+
+// A Production build with placeholder wording must fail, so it cannot go live by accident (see bookingCopy.ts).
+assertBookingCopyReady(true, bookingQuestionsAreFinal(), process.env.CF_PAGES_BRANCH);
+
+const draft = !BOOKING_COPY.copyApproved || !bookingQuestionsAreFinal();
+// The Turnstile site key is public by design. Preview builds use Cloudflare's always-pass test key.
+const data = JSON.stringify({
+  copy: BOOKING_COPY,
+  questions: BOOKING_QUESTIONS,
+  siteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '',
+  email: SITE.email,
+  draft,
+}).replace(/</g, '\\u003c');
+---
+<Fragment set:html={`<style>${css}</style>`} />
+<section class="bk-card" aria-labelledby="bk-title">
+  <h2 id="bk-title" class="sr-only">Book a call online</h2>
+  <div id="bk-app" aria-live="polite">
+    <p>{BOOKING_COPY.intro}</p>
+    <noscript><p class="bk-small">Online booking needs JavaScript. Please email us at <a href={`mailto:${SITE.email}?subject=Book%20a%20call`}>{SITE.email}</a> and we will find a time.</p></noscript>
+  </div>
+</section>
+<script type="application/json" id="bk-data" set:html={data} />
+<script>
+  import '../../scripts/booking.ts';
+</script>

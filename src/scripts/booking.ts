@@ -1,0 +1,339 @@
+// Booking flow engine (feature B5). Steps, in the same order as the cxstrategyhub funnel with an empty payment slot:
+//   1 About your call (questions)  2 Your details + promotion acknowledgement  3 Pick a time  4 Booked
+// Talks to /api/booking/slots and /api/booking/create. Keeps everything in memory only: nothing is stored in the browser.
+// track('booking_confirmed') fires only after the server has said the booking is confirmed.
+import { track } from '../lib/track';
+
+interface Question { id: string; label: string; help?: string; type: 'text' | 'textarea' | 'select'; required: boolean; maxLength: number; options?: string[] }
+interface Copy {
+  stepLabels: string[];
+  intro: string;
+  questions: { heading: string; lead: string };
+  details: { heading: string; lead: string };
+  promo: { heading: string; normalPrice: string; promoLabel: string; body: string; acknowledge: string };
+  time: { heading: string; lead: string; empty: string };
+  confirmed: { heading: string; emailSent: string; emailNotSent: string };
+  errors: Record<'unavailable' | 'slotTaken' | 'tooMany' | 'check' | 'robot' | 'busy', string>;
+}
+interface Data { copy: Copy; questions: Question[]; siteKey: string; email: string; draft: boolean }
+interface Day { date: string; slots: string[] }
+interface Slots { timeZone: string; slotMinutes: number; days: Day[] }
+interface Confirmed { start: string; end: string; meetUrl: string | null; emailed: boolean; replay: boolean }
+
+declare global {
+  interface Window {
+    turnstile?: { render(el: HTMLElement, opts: Record<string, unknown>): string; reset(id?: string): void; remove(id?: string): void };
+  }
+}
+
+const dataEl = document.getElementById('bk-data');
+const app = document.getElementById('bk-app');
+
+if (dataEl && app) {
+  const { copy, questions, siteKey, email: supportEmail, draft } = JSON.parse(dataEl.textContent || '{}') as Data;
+  const mailto = `mailto:${supportEmail}?subject=Book%20a%20call`;
+
+  const S = {
+    step: 0,
+    answers: {} as Record<string, string>,
+    name: '', email: '', company: '', website: '', ack: false,
+    slots: null as Slots | null,
+    day: '',
+    slot: '',
+    token: '',
+    busy: false,
+    tracked: false,
+    confirmed: null as Confirmed | null,
+    errors: {} as Record<string, string>,
+    alert: '',
+    slotsError: false,
+  };
+  let widgetId = '';
+
+  const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+  const $ = <T extends HTMLElement>(sel: string) => app.querySelector<T>(sel);
+  const err = (key: string) => (S.errors[key] ? `<p class="bk-err" id="e-${key}">${esc(S.errors[key])}</p>` : `<p class="bk-err" id="e-${key}"></p>`);
+  const inv = (key: string) => (S.errors[key] ? ` aria-invalid="true" aria-describedby="e-${key}"` : '');
+
+  const stepsHtml = () =>
+    `<ol class="bk-steps" aria-label="Progress">${copy.stepLabels
+      .map((l, i) => `<li${i === S.step ? ' aria-current="step"' : ''}${i < S.step ? ' data-done="true"' : ''}><span aria-hidden="true">${i < S.step ? '&#10003;' : i + 1}</span>${esc(l)}</li>`)
+      .join('')}</ol>`;
+  const alertHtml = () => (S.alert ? `<div class="bk-alert" role="alert">${esc(S.alert)} <a href="${mailto}">${esc(supportEmail)}</a></div>` : '');
+  const alertPlain = () => (S.alert ? `<div class="bk-alert" role="alert">${esc(S.alert)}</div>` : '');
+  const draftHtml = () => (draft ? `<p class="bk-draft">Draft: the wording and questions in this booking flow are placeholders while it is tested.</p>` : '');
+
+  function show(html: string) {
+    app!.innerHTML = `<div class="bk-screen">${draftHtml()}${S.step < 3 ? stepsHtml() : ''}${html}</div>`;
+    const h = $<HTMLElement>('h3.bk-h');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: false }); }
+  }
+
+  /* ---------- Step 1: questions ---------- */
+  function fieldHtml(q: Question): string {
+    const id = `q_${q.id}`;
+    const value = S.answers[q.id] ?? '';
+    const label = `<label for="${id}">${esc(q.label)}${q.required ? '' : ' <span class="bk-help">(optional)</span>'}${q.help ? `<span class="bk-help">${esc(q.help)}</span>` : ''}</label>`;
+    let control = '';
+    if (q.type === 'textarea') control = `<textarea id="${id}" maxlength="${q.maxLength}"${inv(id)}>${esc(value)}</textarea>`;
+    else if (q.type === 'select') control = `<select id="${id}"${inv(id)}><option value="">Choose one</option>${(q.options ?? []).map((o) => `<option${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    else control = `<input type="text" id="${id}" maxlength="${q.maxLength}" value="${esc(value)}"${inv(id)}>`;
+    return `<div class="bk-field">${label}${control}${err(id)}</div>`;
+  }
+
+  function renderQuestions() {
+    show(`
+      <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.questions.heading)}</h3>
+      <p class="bk-lead">${esc(copy.questions.lead)}</p>
+      <form id="bk-f0" novalidate>${questions.map(fieldHtml).join('')}
+        <div class="bk-row"><button type="submit" class="btn-primary">Next</button></div>
+      </form>`);
+    $<HTMLFormElement>('#bk-f0')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      S.errors = {};
+      for (const q of questions) {
+        const el = $<HTMLInputElement>(`#q_${q.id}`)!;
+        S.answers[q.id] = el.value.trim();
+        if (q.required && !S.answers[q.id]) S.errors[`q_${q.id}`] = 'This question needs an answer.';
+      }
+      if (Object.keys(S.errors).length) { renderQuestions(); focusFirstError(); return; }
+      S.step = 1; renderDetails();
+    });
+  }
+
+  /* ---------- Step 2: details and promotion ---------- */
+  function renderDetails() {
+    const p = copy.promo;
+    show(`
+      <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.details.heading)}</h3>
+      <p class="bk-lead">${esc(copy.details.lead)}</p>
+      <form id="bk-f1" novalidate>
+        <div class="bk-field"><label for="d-name">Your name</label><input type="text" id="d-name" autocomplete="name" maxlength="120" value="${esc(S.name)}"${inv('name')}>${err('name')}</div>
+        <div class="bk-field"><label for="d-email">Email address</label><input type="email" id="d-email" autocomplete="email" maxlength="254" value="${esc(S.email)}"${inv('email')}>${err('email')}</div>
+        <div class="bk-field"><label for="d-company">Company <span class="bk-help">(optional)</span></label><input type="text" id="d-company" autocomplete="organization" maxlength="160" value="${esc(S.company)}"></div>
+        <div class="bk-hp" aria-hidden="true"><label for="d-web">Leave this empty</label><input type="text" id="d-web" tabindex="-1" autocomplete="off" value=""></div>
+        <div class="bk-promo">
+          <h3>${esc(p.heading)}</h3>
+          <div><s>${esc(p.normalPrice)}</s><strong>${esc(p.promoLabel)}</strong></div>
+          <p>${esc(p.body)}</p>
+          <label class="bk-check" for="d-ack"><input type="checkbox" id="d-ack"${S.ack ? ' checked' : ''}${inv('ackPromo')}><span>${esc(p.acknowledge)}</span></label>
+          ${err('ackPromo')}
+        </div>
+        <p class="bk-small">We use these details to book and run the call. See our <a href="/privacy/">privacy policy</a>.</p>
+        <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="submit" class="btn-primary">Pick a time</button></div>
+      </form>`);
+    $('#bk-back')!.addEventListener('click', () => { readDetails(); S.step = 0; S.errors = {}; renderQuestions(); });
+    $<HTMLFormElement>('#bk-f1')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      readDetails();
+      S.errors = {};
+      if (!S.name) S.errors.name = 'Enter your name.';
+      if (!/^[^\s@<>",;()\\]+@[^\s@<>",;()\\]+\.[^\s@<>",;()\\]{2,}$/.test(S.email) || S.email.includes('..')) S.errors.email = 'Enter a valid email address.';
+      if (!S.ack) S.errors.ackPromo = 'Please confirm to continue.';
+      if (Object.keys(S.errors).length) { renderDetails(); focusFirstError(); return; }
+      S.step = 2; S.alert = ''; renderTime();
+    });
+  }
+  function readDetails() {
+    S.name = ($<HTMLInputElement>('#d-name')?.value ?? S.name).trim();
+    S.email = ($<HTMLInputElement>('#d-email')?.value ?? S.email).trim();
+    S.company = ($<HTMLInputElement>('#d-company')?.value ?? S.company).trim();
+    S.website = $<HTMLInputElement>('#d-web')?.value ?? '';
+    S.ack = $<HTMLInputElement>('#d-ack')?.checked ?? S.ack;
+  }
+
+  /* ---------- Step 3: pick a time ---------- */
+  const zone = () => S.slots?.timeZone ?? 'America/Toronto';
+  const fmt = {
+    day: (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso)),
+    dayLong: (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone(), weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso)),
+    time: (iso: string, tz?: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz ?? zone(), hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso)).replace(/\s?([ap])\.?m\.?/i, (_m, x: string) => ` ${x.toLowerCase()}.m.`),
+  };
+  const visitorZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return zone(); } };
+  const labelFor = (iso: string) => {
+    const mine = visitorZone();
+    const main = `${fmt.dayLong(iso)}, ${fmt.time(iso)} Eastern Time`;
+    return mine !== zone() && new Intl.DateTimeFormat('en-CA', { timeZone: mine, timeZoneName: 'short' }).format(new Date(iso)) ? `${main} (${fmt.time(iso, mine)} your time)` : main;
+  };
+
+  async function renderTime() {
+    show(`<h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3><p class="bk-lead">${esc(copy.time.lead)}</p><p id="bk-load" class="bk-small">Loading open times...</p>`);
+    if (!S.slots || S.slotsError) await loadSlots();
+    drawTime();
+  }
+
+  async function loadSlots() {
+    S.slotsError = false;
+    try {
+      const res = await fetch('/api/booking/slots', { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      S.slots = (await res.json()) as Slots;
+      if (!S.slots.days.some((d) => d.date === S.day)) { S.day = S.slots.days[0]?.date ?? ''; S.slot = ''; }
+      if (S.slot && !S.slots.days.some((d) => d.slots.includes(S.slot))) S.slot = '';
+    } catch {
+      S.slotsError = true;
+    }
+  }
+
+  function drawTime() {
+    if (S.slotsError || !S.slots) {
+      S.alert = copy.errors.unavailable;
+      show(`<h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3>${alertHtml()}<div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-retry">Try again</button></div>`);
+      $('#bk-back')!.addEventListener('click', () => { S.step = 1; S.alert = ''; renderDetails(); });
+      $('#bk-retry')!.addEventListener('click', () => { S.alert = ''; void renderTime(); });
+      return;
+    }
+    const days = S.slots.days;
+    if (days.length === 0) {
+      show(`<h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3><p>${esc(copy.time.empty)}</p><div class="bk-row"><a class="btn-primary" href="${mailto}">Email to book a call</a></div>`);
+      return;
+    }
+    const current = days.find((d) => d.date === S.day) ?? days[0];
+    S.day = current.date;
+    show(`
+      <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3>
+      <p class="bk-lead">${esc(copy.time.lead)}</p>
+      ${alertPlain()}
+      <ul class="bk-days" aria-label="Day">${days.map((d) => `<li><button type="button" class="bk-day" data-day="${d.date}" aria-pressed="${d.date === S.day}">${esc(fmt.day(d.slots[0]))}</button></li>`).join('')}</ul>
+      <div id="bk-tw"></div>
+      <p class="bk-chosen" id="bk-chosen">${S.slot ? esc(labelFor(S.slot)) : ''}</p>
+      ${err('slot')}
+      <div id="bk-ts" class="bk-turnstile"></div>
+      ${err('turnstile')}
+      <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-book">Book this time</button></div>`);
+    drawTimes();
+    // Changing the day redraws only the list of times, so the Turnstile check below is not thrown away.
+    app!.querySelectorAll<HTMLButtonElement>('.bk-day').forEach((b) =>
+      b.addEventListener('click', () => {
+        S.day = b.dataset.day!;
+        app!.querySelectorAll<HTMLButtonElement>('.bk-day').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        drawTimes();
+      }));
+    $('#bk-back')!.addEventListener('click', () => { S.step = 1; S.alert = ''; renderDetails(); });
+    $('#bk-book')!.addEventListener('click', () => void submit());
+    mountTurnstile();
+  }
+
+  function drawTimes() {
+    const day = S.slots?.days.find((d) => d.date === S.day);
+    const host = $<HTMLElement>('#bk-tw');
+    if (!day || !host) return;
+    host.innerHTML = `<ul class="bk-times" aria-label="Times on ${esc(fmt.dayLong(day.slots[0]))}">${day.slots.map((s) => `<li><button type="button" class="bk-time" data-slot="${s}" aria-pressed="${s === S.slot}">${esc(fmt.time(s))}</button></li>`).join('')}</ul>`;
+    host.querySelectorAll<HTMLButtonElement>('.bk-time').forEach((b) =>
+      b.addEventListener('click', () => {
+        S.slot = b.dataset.slot!; S.errors = {};
+        app!.querySelectorAll<HTMLButtonElement>('.bk-time').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        $('#bk-chosen')!.textContent = labelFor(S.slot);
+        $('#e-slot')!.textContent = '';
+      }));
+  }
+
+  function mountTurnstile() {
+    const host = $<HTMLElement>('#bk-ts');
+    if (!host) return;
+    const render = () => {
+      if (!window.turnstile || !host.isConnected) return;
+      S.token = '';
+      widgetId = window.turnstile.render(host, {
+        sitekey: siteKey,
+        callback: (t: string) => { S.token = t; S.errors.turnstile = ''; const e = $('#e-turnstile'); if (e) e.textContent = ''; },
+        'expired-callback': () => { S.token = ''; },
+        'error-callback': () => { S.token = ''; },
+      });
+    };
+    if (window.turnstile) { render(); return; }
+    if (!document.getElementById('bk-ts-script')) {
+      const s = document.createElement('script');
+      s.id = 'bk-ts-script';
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = render;
+      s.onerror = () => { S.alert = copy.errors.unavailable; };
+      document.head.appendChild(s);
+    } else {
+      document.getElementById('bk-ts-script')!.addEventListener('load', render, { once: true });
+    }
+  }
+
+  function resetTurnstile() { S.token = ''; try { window.turnstile?.reset(widgetId || undefined); } catch { /* the widget is gone */ } }
+
+  async function submit() {
+    if (S.busy) return;
+    S.errors = {};
+    $('#e-slot')!.textContent = ''; $('#e-turnstile')!.textContent = '';
+    if (!S.slot) { $('#e-slot')!.textContent = 'Pick a time.'; return; }
+    if (!S.token) { $('#e-turnstile')!.textContent = copy.errors.robot; return; }
+    const btn = $<HTMLButtonElement>('#bk-book')!;
+    S.busy = true; btn.disabled = true; btn.textContent = 'Booking...';
+    let status = 0;
+    let out: Record<string, any> = {};
+    try {
+      const res = await fetch('/api/booking/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: S.answers, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website }),
+      });
+      status = res.status;
+      out = await res.json().catch(() => ({}));
+    } catch {
+      status = 0;
+    }
+    S.busy = false;
+
+    if (status === 200 && out.ok) {
+      S.confirmed = out as unknown as Confirmed;
+      S.step = 3;
+      renderDone();
+      if (!S.tracked) {
+        S.tracked = true;
+        track('booking_confirmed', { lang: 'en', hours_ahead: Math.max(0, Math.round((Date.parse(S.confirmed.start) - Date.now()) / 3_600_000)) });
+      }
+      return;
+    }
+
+    resetTurnstile();
+    if (status === 400 && out.error === 'invalid' && out.fields) {
+      S.errors = out.fields;
+      const keys = Object.keys(out.fields);
+      S.alert = copy.errors.check;
+      if (keys.some((k) => k.startsWith('q_'))) { S.step = 0; renderQuestions(); }
+      else if (keys.some((k) => ['name', 'email', 'ackPromo'].includes(k))) { S.step = 1; renderDetails(); }
+      else drawTime();
+      focusFirstError();
+      return;
+    }
+    if (status === 409 && out.error === 'slot_unavailable') { S.alert = copy.errors.slotTaken; S.slot = ''; await loadSlots(); drawTime(); return; }
+    if (status === 409 && out.error === 'in_progress') S.alert = copy.errors.busy;
+    else if (status === 429) S.alert = copy.errors.tooMany;
+    else if (status === 400 && out.error === 'turnstile_failed') S.alert = copy.errors.robot;
+    else S.alert = copy.errors.unavailable;
+    drawTime();
+  }
+
+  /* ---------- Step 4: booked ---------- */
+  function renderDone() {
+    const c = S.confirmed!;
+    show(`
+      <div class="bk-done">
+        <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.confirmed.heading)}</h3>
+        <p class="bk-when">${esc(labelFor(c.start))}</p>
+        ${c.meetUrl ? `<p>Video link: <a href="${esc(c.meetUrl)}" rel="noopener">${esc(c.meetUrl)}</a></p>` : ''}
+        <p>${esc(c.emailed ? copy.confirmed.emailSent : copy.confirmed.emailNotSent)}</p>
+        <p class="bk-small">Need to change the time? Reply to the confirmation email or write to <a href="${mailto}">${esc(supportEmail)}</a>.</p>
+      </div>`);
+  }
+
+  function focusFirstError() {
+    const bad = app!.querySelector<HTMLElement>('[aria-invalid="true"]');
+    bad?.focus();
+  }
+
+  /* ---------- Start ---------- */
+  if (!siteKey) {
+    // No Turnstile key in this build: the server would refuse every booking, so do not pretend it works.
+    S.alert = copy.errors.unavailable;
+    app.innerHTML = `${draftHtml()}<p>${esc(copy.intro)}</p>${alertHtml()}`;
+  } else {
+    renderQuestions();
+  }
+}
