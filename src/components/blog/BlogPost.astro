@@ -1,0 +1,88 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CtaBand from '../CtaBand.astro';
+import ArticleJsonLd from './ArticleJsonLd.astro';
+import { SITE } from '../../site';
+import { formatDate, isoDay, postPath, readingMinutes, type Post } from '../../lib/blog';
+
+interface Props { post: Post; newer?: Post; older?: Post }
+const { post, newer, older } = Astro.props;
+const { title, description, publishedDate, updatedDate, author, tags, ogImage, canonicalUrl, draft } = post.data;
+const { Content } = await render(post);
+
+const url = canonicalUrl ?? new URL(postPath(post), SITE.url).href;
+const image = new URL(ogImage?.src ?? '/images/heart-cadence-logo.png', SITE.url).href;
+---
+<Base
+  title={title}
+  description={description}
+  ogType="article"
+  ogImage={ogImage?.src}
+  ogImageAlt={ogImage?.alt}
+  publishedTime={isoDay(publishedDate)}
+  modifiedTime={updatedDate ? isoDay(updatedDate) : undefined}
+  canonicalUrl={canonicalUrl}
+>
+  <ArticleJsonLd post={post} url={url} image={image} />
+  <article class="container-site post">
+    <header class="post-header">
+      <p class="post-crumb"><a href="/blog/">Blog</a></p>
+      <h1>{title}</h1>
+      {draft && <p class="post-draft">Draft: shown in the local preview only, never published.</p>}
+      <p class="post-meta">
+        By {author}
+        <span aria-hidden="true"> · </span>
+        <time datetime={isoDay(publishedDate)}>{formatDate(publishedDate)}</time>
+        {updatedDate && (<><span aria-hidden="true"> · </span>Updated <time datetime={isoDay(updatedDate)}>{formatDate(updatedDate)}</time></>)}
+        <span aria-hidden="true"> · </span>{readingMinutes(post.body)} min read
+      </p>
+      {tags.length > 0 && (
+        <ul class="post-tags" aria-label="Topics">
+          {tags.map((tag) => <li>{tag.replace(/-/g, ' ')}</li>)}
+        </ul>
+      )}
+    </header>
+
+    <div class="post-body">
+      <Content />
+    </div>
+
+    {(newer || older) && (
+      <nav class="post-more" aria-label="More articles">
+        <ul>
+          {newer && <li><span>Newer</span><a href={postPath(newer)}>{newer.data.title}</a></li>}
+          {older && <li><span>Older</span><a href={postPath(older)}>{older.data.title}</a></li>}
+        </ul>
+      </nav>
+    )}
+  </article>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .post { padding-block: 3rem 0; }
+  .post-header, .post-body, .post-more { max-width: 42rem; }
+  .post-crumb { font-size: 0.9375rem; margin-bottom: 0.75rem; }
+  .post-meta { margin-top: 1rem; font-size: 0.9375rem; color: var(--text-muted); }
+  .post-draft { margin-top: 0.75rem; font-weight: 600; color: var(--heading); }
+  .post-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+  .post-tags li { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.125rem 0.625rem; font-size: 0.875rem; color: var(--text-muted); }
+  .post-body { margin-top: 2rem; }
+  .post-body :global(p), .post-body :global(ul), .post-body :global(ol), .post-body :global(blockquote), .post-body :global(pre) { margin-block: 0 1rem; }
+  .post-body :global(h2) { margin-block: 2.5rem 0.75rem; }
+  .post-body :global(h3) { margin-block: 1.75rem 0.5rem; }
+  .post-body :global(ul) { list-style: disc; padding-left: 1.25rem; }
+  .post-body :global(ol) { list-style: decimal; padding-left: 1.25rem; }
+  .post-body :global(li) { margin-block: 0.25rem; }
+  .post-body :global(blockquote) { border-left: 3px solid var(--accent); padding-left: 1rem; color: var(--text-muted); }
+  .post-body :global(code) { font-size: 0.9em; background: var(--surface-alt); border-radius: var(--radius-sm); padding: 0.1em 0.35em; }
+  .post-body :global(pre) { overflow-x: auto; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
+  .post-body :global(pre code) { background: none; padding: 0; }
+  .post-body :global(img) { max-width: 100%; height: auto; }
+  .post-body :global(hr) { margin-block: 2rem; border: 0; border-top: 1px solid var(--border); }
+  .post-more { margin-top: 3rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+  .post-more ul { display: grid; gap: 1rem; }
+  .post-more li span { display: block; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+</style>

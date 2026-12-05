@@ -1,0 +1,26 @@
+---
+// Article details for search engines (schema.org JSON-LD). Only facts from the post's own file.
+import { SITE } from '../../site';
+import { isoDay, type Post } from '../../lib/blog';
+
+interface Props { post: Post; url: string; image: string }
+const { post, url, image } = Astro.props;
+const { title, description, publishedDate, updatedDate, author } = post.data;
+
+const data = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  datePublished: isoDay(publishedDate),
+  dateModified: isoDay(updatedDate ?? publishedDate),
+  author: { '@type': 'Person', name: author },
+  publisher: { '@id': `${SITE.url}/#organization` },
+  mainEntityOfPage: url,
+  image,
+  inLanguage: 'en-CA',
+};
+// "<" is escaped so no text in a post can close the script tag early.
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+<script type="application/ld+json" set:html={json} />

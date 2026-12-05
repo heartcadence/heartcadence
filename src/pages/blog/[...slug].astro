@@ -1,0 +1,22 @@
+---
+// One route for the whole blog: /blog/ (the index) and /blog/<post>/ (each post).
+// With PUBLIC_FEATURE_BLOG off, getStaticPaths returns nothing and no blog page is built.
+import BlogIndex from '../../components/blog/BlogIndex.astro';
+import BlogPost from '../../components/blog/BlogPost.astro';
+import { blogOn, getPublishedPosts } from '../../lib/blog';
+
+export async function getStaticPaths() {
+  if (!blogOn()) return [];
+  const posts = await getPublishedPosts();
+  return [
+    { params: { slug: undefined }, props: { posts, post: undefined, newer: undefined, older: undefined } },
+    ...posts.map((post, i) => ({
+      params: { slug: post.id },
+      props: { posts, post, newer: posts[i - 1], older: posts[i + 1] },
+    })),
+  ];
+}
+
+const { posts, post, newer, older } = Astro.props;
+---
+{post ? <BlogPost post={post} newer={newer} older={older} /> : <BlogIndex posts={posts} />}
