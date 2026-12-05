@@ -8,6 +8,10 @@
 @source not "../../docs";
 @source not "../../scripts";
 @source not "../../.github";
+/* BEGIN content-collections */
+/* Written content (blog, landing) is Markdown text, not markup: its words are not class names. */
+@source not "../content";
+/* END content-collections */
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/source-serif-4";
 
