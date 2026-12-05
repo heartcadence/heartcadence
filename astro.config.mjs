@@ -12,6 +12,7 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   // Scorecards stay out of the sitemap until launch (KB-165). Remove the filter then.
-  integrations: [sitemap({ lastmod: new Date(), filter: (page) => !page.includes('/scorecards/') })],
+  // No lastmod: it was the build time for every URL, which tells search engines nothing. Real dates come with the blog.
+  integrations: [sitemap({ filter: (page) => !page.includes('/scorecards/') })],
   vite: { plugins: [tailwindcss()] },
 });

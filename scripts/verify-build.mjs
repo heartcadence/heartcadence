@@ -44,6 +44,16 @@ if (!existsSync(headersPath)) {
   // A rule starts at a line with no indent that is not blank and not a comment.
   const rules = lines.filter((l) => l.trim() !== '' && !l.startsWith('#') && !/^\s/.test(l)).length;
   if (rules > MAX_HEADER_RULES) fail(`_headers has ${rules} rules (limit ${MAX_HEADER_RULES}).`);
+
+  // X-Robots-Tag may appear only under rules for pages.dev addresses. Under a path-only rule such as /*
+  // it would also hide heartcadence.com from search engines.
+  let rule = '';
+  lines.forEach((line, i) => {
+    if (line.trim() !== '' && !line.startsWith('#') && !/^\s/.test(line)) rule = line.trim();
+    else if (/^\s+X-Robots-Tag\s*:/i.test(line) && !/^https:\/\/[^/]*pages\.dev\//.test(rule)) {
+      fail(`_headers line ${i + 1}: X-Robots-Tag under "${rule}" would apply to the live site. Scope it to pages.dev hosts.`);
+    }
+  });
 }
 
 // 2. Page count did not collapse.

@@ -11,9 +11,20 @@ interface Props {
   description?: string;
   lang?: 'en' | 'fr';
   noindex?: boolean; // keep a page out of search results (scorecards until launch, KB-165)
+  // BEGIN seo-seams
+  ogImage?: string; // path on this site (/images/x.png) or a full https URL; default is the logo
+  ogImageAlt?: string; // describes the image for people who cannot see it
+  ogType?: 'website' | 'article';
+  publishedTime?: string; // ISO date, used only when ogType is 'article'
+  modifiedTime?: string; // ISO date, used only when ogType is 'article'
+  // END seo-seams
 }
 
 const { title, description = SITE.description, lang = 'en', noindex = false } = Astro.props;
+// BEGIN seo-seams
+const { ogImage, ogImageAlt, ogType = 'website', publishedTime, modifiedTime } = Astro.props;
+const ogImageUrl = new URL(ogImage ?? '/images/heart-cadence-logo.png', SITE.url).href;
+// END seo-seams
 const fullTitle = Astro.url.pathname === '/' ? `${SITE.name} | Technology and customer experience for Canadian businesses` : `${title} | ${SITE.name}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 // Only the English home page and /fr/ are translations of each other.
@@ -43,12 +54,22 @@ const hasTranslation = currentPath === '/' || currentPath === '/fr/' || currentP
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#F7F5F1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0B1E31" media="(prefers-color-scheme: dark)" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={lang === 'fr' ? 'fr_CA' : 'en_CA'} />
-    <meta property="og:image" content={new URL('/images/heart-cadence-logo.png', SITE.url).href} />
+    <meta property="og:image" content={ogImageUrl} />
+    {/* BEGIN seo-seams */}
+    {ogImageAlt && <meta property="og:image:alt" content={ogImageAlt} />}
+    {ogType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {ogType === 'article' && modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {ogImageAlt && <meta name="twitter:image:alt" content={ogImageAlt} />}
+    {/* END seo-seams */}
     <StructuredData />
   </head>
   <body class="min-h-screen flex flex-col">

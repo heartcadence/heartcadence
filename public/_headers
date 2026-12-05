@@ -11,3 +11,11 @@
 
 /images/*
   Cache-Control: public, max-age=604800
+
+# Keep Cloudflare preview and project addresses out of search results. Host-scoped on purpose:
+# never put X-Robots-Tag under a path-only rule such as /*, which would also hide heartcadence.com.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

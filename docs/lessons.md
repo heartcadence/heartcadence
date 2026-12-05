@@ -6,6 +6,7 @@ Add an entry when a detour ends in a fix, so it is not repeated. One short block
 - **`_headers` does not apply to Pages Function responses.** It covers static files only. Security headers for `/api/*` must be set in the function code. Verified 2026-12-04: a live scorecard response carried no CSP.
 - **Limits for `_headers`:** 100 rules, 2,000 characters per line. `scripts/verify-build.mjs` checks both.
 - **Every push to any branch is a build.** See `docs/free-tier-guardrails.md`.
+- **Keep preview addresses out of search results with host-scoped rules only.** `X-Robots-Tag: noindex` goes under `https://:project.pages.dev/*` and `https://:version.:project.pages.dev/*` in `public/_headers` (the form Cloudflare documents). Never under `/*`: that would also hide the live site. `scripts/verify-build.mjs` fails if it is.
 
 ## Node and Astro
 - **A green local build can hide a Node problem.** Astro 7.4.14 refuses Node 22 below 22.23.4 but skips the check on Node 24. Build on the exact version in `.nvmrc`, and call `node node_modules/astro/bin/astro.mjs build` directly: npm shims on Windows may run a different Node than the one you started.
