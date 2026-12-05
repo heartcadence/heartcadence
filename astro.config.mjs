@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+import { headersIntegration } from './src/integrations/headers.ts';
 
 export default defineConfig({
   site: 'https://heartcadence.com',
@@ -13,6 +14,10 @@ export default defineConfig({
   },
   // Scorecards stay out of the sitemap until launch (KB-165). Remove the filter then.
   // No lastmod: it was the build time for every URL, which tells search engines nothing. Real dates come with the blog.
-  integrations: [sitemap({ filter: (page) => !page.includes('/scorecards/') })],
+  // One integration per line, so a feature adds or removes a single line.
+  integrations: [
+    sitemap({ filter: (page) => !page.includes('/scorecards/') }),
+    headersIntegration(),
+  ],
   vite: { plugins: [tailwindcss()] },
 });
