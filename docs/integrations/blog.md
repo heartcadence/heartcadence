@@ -34,7 +34,7 @@ Fifteen posts were adapted from the company's LinkedIn page posts of November 2 
 
 ## SEO and answer-engine (GEO) practice used
 The Cloudflare notebook has no SEO or GEO guidance, so this follows widely used practice. Each post has: a title and description within search limits; an answer-first opening paragraph; headings that read as questions; short paragraphs and lists; visible sources with descriptive link text; a canonical link; `og:type article` with dates; Article and BreadcrumbList data (author is the company); keywords from tags; word count; related articles by shared tag (internal links); a real `lastmod` in the sitemap; and `robots.txt` already allows all crawlers.
-Not done: FAQ markup (Google shows FAQ results only for some sites, and questions would need to be invented), a blog entry in `public/llms.txt` (that file is a static page and cannot follow the switch; add the blog line in the change that turns the switch on), per-post preview images (the logo is used), RSS, tag pages.
+Not done: FAQ markup (Google shows FAQ results only for some sites, and questions would need to be invented), a blog entry in `public/llms.txt` (optional; Google ignores that file, and it is a static page that cannot follow the switch), per-post preview images (the logo is used), RSS, tag pages.
 
 ## Data flow, cost and privacy
 Build time only. Nothing new runs in the visitor's browser, nothing new is sent anywhere, and no cookies are added. No new package. Pages are static files on Cloudflare Pages, so there is no Function or database use. If the analytics feature is on, it sees blog pages like any other page.
@@ -53,3 +53,6 @@ Do this only after the first real post is published. With no published post, `/b
 What survives a revert: the content collections (a separate pull request) and any post files added later. Posts become pages again only when this feature is back and the switch is on.
 
 To re-adopt after a revert, revert the revert. The Production flag stays off until the owner flips it.
+
+## Checking a post
+Run `PUBLIC_FEATURE_BLOG=true npm run build`, then `node scripts/check-content.mjs`. It checks headings, canonical, Article and breadcrumb data, links, dates, sitemap and brand voice, and warns when a post has no outside source link. The full list is in `docs/integrations/content-seo-checklist.md`. Set `authorUrl` in front matter to link a named author to a profile; posts by the company use the organization as author.

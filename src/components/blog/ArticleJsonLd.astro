@@ -6,7 +6,7 @@ import { isoDay, type Post } from '../../lib/blog';
 
 interface Props { post: Post; url: string; image: string; words: number }
 const { post, url, image, words } = Astro.props;
-const { title, description, publishedDate, updatedDate, author, tags } = post.data;
+const { title, description, publishedDate, updatedDate, author, authorUrl, tags } = post.data;
 
 const isCompany = author === SITE.name;
 const article = {
@@ -16,8 +16,17 @@ const article = {
   description,
   datePublished: isoDay(publishedDate),
   dateModified: isoDay(updatedDate ?? publishedDate),
-  author: isCompany ? { '@type': 'Organization', '@id': `${SITE.url}/#organization`, name: SITE.name } : { '@type': 'Person', name: author },
-  publisher: { '@id': `${SITE.url}/#organization` },
+  author: isCompany
+    ? { '@type': 'Organization', '@id': `${SITE.url}/#organization`, name: SITE.name, url: SITE.url, ...(SITE.linkedin ? { sameAs: [SITE.linkedin] } : {}) }
+    : { '@type': 'Person', name: author, ...(authorUrl ? { url: authorUrl, sameAs: [authorUrl] } : {}) },
+  publisher: {
+    '@type': 'Organization',
+    '@id': `${SITE.url}/#organization`,
+    name: SITE.name,
+    url: SITE.url,
+    logo: { '@type': 'ImageObject', url: `${SITE.url}/images/heart-cadence-logo.png` },
+    ...(SITE.linkedin ? { sameAs: [SITE.linkedin] } : {}),
+  },
   isPartOf: { '@id': `${SITE.url}/#website` },
   mainEntityOfPage: url,
   image,

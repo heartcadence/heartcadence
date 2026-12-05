@@ -14,6 +14,8 @@ export const blogSchema = z
     publishedDate: fileDate,
     updatedDate: optional(fileDate),
     author: z.string().trim().min(2).max(80),
+    // A page about the author (for example a LinkedIn profile). Search engines and AI tools use it to tell who wrote the post.
+    authorUrl: optional(z.url({ protocol: /^https$/ })),
     tags: z.array(kebab).min(1).max(5),
     // Preview picture for social sharing. If set, it needs a description (alt text).
     ogImage: optional(imageWithAlt),
