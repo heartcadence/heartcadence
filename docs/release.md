@@ -6,7 +6,7 @@ Read this before any push or pull request. It is short on purpose.
 - Contributors (people or AI sessions) work on a branch named `feat/*` or `chore/*` and open a pull request (PR) into `dev`.
 - The maintainer reviews, approves and squash-merges the PR into `dev`, and promotes `dev` to `main`.
 - The owner reviews before go-live, approves privacy and pricing wording, and agrees when a feature is switched on.
-- Nobody pushes to `main` or `dev` directly, force-pushes, or merges their own PR.
+- Contributors and AI sessions never push to `main` or `dev`, never force-push, and never merge. Only the maintainer merges and promotes.
 
 ## Rules that save money and trouble
 - **Every push to any branch is a Cloudflare Pages build.** The free plan has 500 a month. Work locally, push once when finished, and keep fix pushes to about five per PR. Opening a PR costs no build. GitHub Actions runs (see `.github/workflows/ci.yml`) are separate and free on a public repository.
