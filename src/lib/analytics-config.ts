@@ -5,7 +5,7 @@
 // A vendor counts as configured only when the switch PUBLIC_FEATURE_ANALYTICS is on AND its own id is present and well formed:
 //   PUBLIC_POSTHOG_KEY   the PostHog project key (starts with phc_). Public by design, still set in Cloudflare, not in git.
 //   PUBLIC_POSTHOG_HOST  optional, https://us.i.posthog.com (default) or https://eu.i.posthog.com. [CONFIRM] which region with Jason.
-//   PUBLIC_GTM_ID        the Google Tag Manager container id (GTM-XXXXXXX).
+//   PUBLIC_GTM_ID        the Google Tag Manager id (GTM-XXXXXXX).
 import { flagOn, type Env } from './flags';
 
 export interface AnalyticsConfig {
