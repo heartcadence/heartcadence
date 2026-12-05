@@ -6,7 +6,6 @@ import Footer from '../components/Footer.astro';
 import StructuredData from '../components/StructuredData.astro';
 import { SITE } from '../site';
 // BEGIN analytics
-import Analytics from '../components/analytics/Analytics.astro';
 import { analytics } from '../lib/analytics-config';
 // END analytics
 
@@ -31,6 +30,8 @@ const ogImageUrl = new URL(ogImage ?? '/images/heart-cadence-logo.png', SITE.url
 // END seo-seams
 // BEGIN analytics
 const analyticsOn = analytics().enabled;
+// Imported only when the feature is on, so a build with it off never sees the component, its script or its styles.
+const Analytics = analyticsOn ? (await import('../components/analytics/Analytics.astro')).default : null;
 // END analytics
 const fullTitle = Astro.url.pathname === '/' ? `${SITE.name} | Technology and customer experience for Canadian businesses` : `${title} | ${SITE.name}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
@@ -87,7 +88,7 @@ const hasTranslation = currentPath === '/' || currentPath === '/fr/' || currentP
     </main>
     <Footer lang={lang} />
     {/* BEGIN analytics */}
-    {analyticsOn && <Analytics />}
+    {Analytics && <Analytics />}
     {/* END analytics */}
   </body>
 </html>

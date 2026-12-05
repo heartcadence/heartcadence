@@ -21,31 +21,31 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
      Global Privacy Control, when the region cannot be confirmed, and whenever "Cookie settings" is chosen.
      Accept and Reject are the same size and weight. Nothing loads until Accept. English only. -->
 <div id="hci-consent-banner" hidden role="dialog" aria-labelledby="hci-consent-title" lang="en"
-  class="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[var(--radius-md)] border border-border bg-surface p-4 text-text shadow-[var(--card-shadow)] sm:p-5">
-  <p id="hci-consent-title" class="font-semibold text-heading">Can we use analytics?</p>
-  <p class="mt-2 text-[0.9375rem]">
+  class="hci-consent">
+  <p id="hci-consent-title" class="hci-title">Can we use analytics?</p>
+  <p class="hci-text">
     With your agreement we use {partyText} to see how visitors use this site, so we can improve it. Nothing is loaded
     until you choose. You can change your mind at any time with Cookie settings in the footer.
-    {" "}<a href="/privacy/" class="text-link">Privacy policy</a>
+    {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
   </p>
-  <div class="mt-4 flex flex-wrap gap-3">
-    <button type="button" id="hci-consent-reject" class="btn-secondary flex-1 sm:flex-none">Reject analytics</button>
-    <button type="button" id="hci-consent-accept" class="btn-secondary flex-1 sm:flex-none">Accept analytics</button>
+  <div class="hci-actions">
+    <button type="button" id="hci-consent-reject" class="btn-secondary">Reject analytics</button>
+    <button type="button" id="hci-consent-accept" class="btn-secondary">Accept analytics</button>
   </div>
 </div>
 
 <!-- Notice: shown once to visitors outside those places, when analytics have just been switched on by default. -->
 <div id="hci-consent-notice" hidden role="region" aria-labelledby="hci-notice-title" lang="en"
-  class="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[var(--radius-md)] border border-border bg-surface p-4 text-text shadow-[var(--card-shadow)] sm:p-5">
-  <p id="hci-notice-title" class="font-semibold text-heading">Analytics are on</p>
-  <p class="mt-2 text-[0.9375rem]">
+  class="hci-consent">
+  <p id="hci-notice-title" class="hci-title">Analytics are on</p>
+  <p class="hci-text">
     We use {partyText} to understand how this site is used and to improve its performance and function. This is on by
     default and you can turn it off at any time, here or with Cookie settings in the footer.
-    {" "}<a href="/privacy/" class="text-link">Privacy policy</a>
+    {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
   </p>
-  <div class="mt-4 flex flex-wrap gap-3">
-    <button type="button" id="hci-notice-off" class="btn-secondary flex-1 sm:flex-none">Turn off analytics</button>
-    <button type="button" id="hci-notice-ok" class="btn-primary flex-1 sm:flex-none">OK</button>
+  <div class="hci-actions">
+    <button type="button" id="hci-notice-off" class="btn-secondary">Turn off analytics</button>
+    <button type="button" id="hci-notice-ok" class="btn-primary">OK</button>
   </div>
 </div>
 
@@ -162,3 +162,14 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
     else showBanner();
   })().catch(showBanner);
 </script>
+
+<style>
+  .hci-consent { position: fixed; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; z-index: 50; max-width: 36rem; margin: 0 auto; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--card-shadow); }
+  .hci-consent[hidden] { display: none; }
+  .hci-title { margin: 0; font-weight: 600; color: var(--heading); }
+  .hci-text { margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.5; }
+  .hci-link { color: var(--link); }
+  .hci-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+  .hci-actions > button { flex: 1 1 auto; cursor: pointer; }
+  @media (min-width: 640px) { .hci-consent { padding: 1.25rem; } .hci-actions > button { flex: 0 0 auto; } }
+</style>

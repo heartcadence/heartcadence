@@ -41,7 +41,7 @@ const year = new Date().getFullYear();
       <p><a href="/privacy/" class="text-text hover:text-link">{lang === 'fr' ? 'Politique de confidentialité (en anglais)' : 'Privacy policy'}</a></p>
       <p><a href="/accessibility/" class="text-text hover:text-link">{lang === 'fr' ? 'Accessibilité (en anglais)' : 'Accessibility'}</a></p>
       {/* BEGIN analytics */}
-      {analyticsOn && <p><button type="button" data-consent-settings class="text-text underline hover:text-link">Cookie settings</button></p>}
+      {analyticsOn && <p><button type="button" data-consent-settings class="text-text hover:text-link" style="text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer;">Cookie settings</button></p>}
       {/* END analytics */}
     </div>
   </div>
