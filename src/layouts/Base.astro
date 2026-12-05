@@ -5,6 +5,10 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import StructuredData from '../components/StructuredData.astro';
 import { SITE } from '../site';
+// BEGIN analytics
+import Analytics from '../components/analytics/Analytics.astro'; // an empty stand-in when the switch is off: src/integrations/analytics.ts
+import { analytics } from '../lib/analytics-config';
+// END analytics
 
 interface Props {
   title: string;
@@ -25,6 +29,9 @@ const { title, description = SITE.description, lang = 'en', noindex = false } = 
 const { ogImage, ogImageAlt, ogType = 'website', publishedTime, modifiedTime } = Astro.props;
 const ogImageUrl = new URL(ogImage ?? '/images/heart-cadence-logo.png', SITE.url).href;
 // END seo-seams
+// BEGIN analytics
+const analyticsOn = analytics().enabled;
+// END analytics
 const fullTitle = Astro.url.pathname === '/' ? `${SITE.name} | Technology and customer experience for Canadian businesses` : `${title} | ${SITE.name}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 // Only the English home page and /fr/ are translations of each other.
@@ -79,5 +86,8 @@ const hasTranslation = currentPath === '/' || currentPath === '/fr/' || currentP
       <slot />
     </main>
     <Footer lang={lang} />
+    {/* BEGIN analytics */}
+    {analyticsOn && <Analytics />}
+    {/* END analytics */}
   </body>
 </html>

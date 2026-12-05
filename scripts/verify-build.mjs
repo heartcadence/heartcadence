@@ -96,6 +96,34 @@ for (const file of files.filter((f) => /sitemap.*\.xml$/.test(f))) {
   if (readFileSync(file, 'utf8').includes('/scorecards/')) fail(`${rel(file)} lists a scorecard page.`);
 }
 
+// 4b. Analytics (feat/analytics-consent). The hosts in the CSP must match what the pages load: a page that loads
+// PostHog or Tag Manager needs its hosts in the policy (or the tool silently fails), and a build with analytics
+// off must not carry them. Draft privacy wording must not be published with an open [CONFIRM] in it.
+{
+  const headersText = existsSync(headersPath) ? readFileSync(headersPath, 'utf8') : '';
+  const siteCsp = (headersText.match(/^\s+Content-Security-Policy\s*:(.*)$/m) ?? [])[1] ?? '';
+  let posthog = false;
+  let gtm = false;
+  for (const file of html) {
+    const text = readFileSync(file, 'utf8');
+    if (text.includes('[CONFIRM')) fail(`${rel(file)} still contains a [CONFIRM] placeholder.`);
+    const blob = text.match(/<script[^>]*id="hci-analytics-config"[^>]*>([\s\S]*?)<\/script>/);
+    if (blob) {
+      try {
+        const cfg = JSON.parse(blob[1]);
+        if (cfg.posthogKey) posthog = true;
+        if (cfg.gtmId) gtm = true;
+      } catch {
+        fail(`${rel(file)} has an unreadable analytics config.`);
+      }
+    }
+  }
+  if (posthog && !/posthog\.com/.test(siteCsp)) fail('Pages load PostHog but the CSP has no PostHog host.');
+  if (!posthog && /posthog\.com/.test(siteCsp)) fail('The CSP allows PostHog but no page loads it.');
+  if (gtm && !/googletagmanager\.com/.test(siteCsp)) fail('Pages load Google Tag Manager but the CSP has no Tag Manager host.');
+  if (!gtm && /googletagmanager\.com/.test(siteCsp)) fail('The CSP allows Google Tag Manager but no page loads it.');
+}
+
 // 5. Nothing secret-shaped was copied into the build.
 for (const file of files) {
   if (/(^|\/)(\.dev\.vars|\.env)[^/]*$/.test(rel(file)) && !rel(file).endsWith('.example')) {
