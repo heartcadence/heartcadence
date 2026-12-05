@@ -45,6 +45,28 @@ if (!existsSync(headersPath)) {
   const rules = lines.filter((l) => l.trim() !== '' && !l.startsWith('#') && !/^\s/.test(l)).length;
   if (rules > MAX_HEADER_RULES) fail(`_headers has ${rules} rules (limit ${MAX_HEADER_RULES}).`);
 
+  // One Content-Security-Policy per path (browsers enforce every policy they receive and Cloudflare joins repeats with
+  // commas). The site-wide "/*" rule must have exactly one, and it must keep the basics. A path that replaces it
+  // starts with "! Content-Security-Policy" and then sets one of its own.
+  const blocks = [];
+  lines.forEach((line) => {
+    if (line.trim() !== '' && !line.startsWith('#') && !/^\s/.test(line)) blocks.push({ path: line.trim(), csp: [], removes: false });
+    else if (blocks.length > 0 && /^\s+Content-Security-Policy\s*:/i.test(line)) blocks[blocks.length - 1].csp.push(line.replace(/^\s+Content-Security-Policy\s*:\s*/i, ''));
+    else if (blocks.length > 0 && /^\s+!\s*Content-Security-Policy/i.test(line)) blocks[blocks.length - 1].removes = true;
+  });
+  for (const b of blocks) {
+    if (b.csp.length > 1) fail(`_headers: "${b.path}" has ${b.csp.length} Content-Security-Policy lines (expected at most 1).`);
+    if (b.path !== '/*' && b.csp.length === 1 && !b.removes) fail(`_headers: "${b.path}" sets its own CSP without "! Content-Security-Policy", so the browser would enforce two policies.`);
+  }
+  const site = blocks.find((b) => b.path === '/*');
+  if (!site || site.csp.length !== 1) fail('_headers: the "/*" rule must have exactly one Content-Security-Policy line.');
+  else {
+    const csp = site.csp[0];
+    if (!/(^|; )default-src 'self'(;|$)/.test(csp)) fail("_headers: CSP is missing default-src 'self'.");
+    if (!/(^|; )frame-ancestors 'none'(;|$)/.test(csp)) fail("_headers: CSP is missing frame-ancestors 'none'.");
+    if (/unsafe-eval/.test(csp)) fail("_headers: CSP allows 'unsafe-eval'.");
+  }
+
   // X-Robots-Tag may appear only under rules for pages.dev addresses. Under a path-only rule such as /*
   // it would also hide heartcadence.com from search engines.
   let rule = '';
