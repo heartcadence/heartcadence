@@ -2,6 +2,11 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { SITE } from '../site';
+// BEGIN analytics
+import AnalyticsPrivacy from '../components/analytics/AnalyticsPrivacy.astro';
+import { analytics } from '../lib/analytics-config';
+const analyticsOn = analytics().enabled;
+// END analytics
 ---
 <Base title="Privacy policy" description="How Heart Cadence Inc. collects, uses and protects personal information.">
   <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: November 25, 2026" />
@@ -18,7 +23,15 @@ import { SITE } from '../site';
       <li><strong>When you complete a scorecard:</strong> your name, work email, company name, your answers and score, and your choices about a follow-up call and marketing emails. To limit spam, we also store a coded (hashed) version of your IP address that cannot be turned back into the address, and your browser type.</li>
       <li><strong>When you visit the site:</strong> our hosting provider, Cloudflare, processes basic technical data such as your IP address and browser type to deliver and protect the site.</li>
     </ul>
+    {/* BEGIN analytics */}
+    {analyticsOn ? <AnalyticsPrivacy part="note" /> : (
     <p>We do not use advertising or tracking cookies. The site remembers your light or dark mode choice in your own browser. That setting never leaves your device.</p>
+    )}
+    {/* END analytics */}
+
+    {/* BEGIN analytics */}
+    {analyticsOn && <AnalyticsPrivacy part="section" />}
+    {/* END analytics */}
 
     <h2>Why we collect it</h2>
     <ul>
