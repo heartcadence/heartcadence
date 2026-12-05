@@ -4,6 +4,10 @@
    theme toggle is saved and wins over the system setting. */
 
 @import "tailwindcss";
+/* Notes, scripts and workflows are not pages: stop Tailwind reading their words as class names. */
+@source not "../../docs";
+@source not "../../scripts";
+@source not "../../.github";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/source-serif-4";
 
