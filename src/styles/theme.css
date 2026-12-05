@@ -8,6 +8,19 @@
 @source not "../../docs";
 @source not "../../scripts";
 @source not "../../.github";
+/* BEGIN content-collections */
+/* Written content (blog, landing) is Markdown text, not markup: its words are not class names. */
+@source not "../content";
+/* END content-collections */
+/* BEGIN blog */
+/* The blog styles itself with scoped CSS, so Tailwind must not read its files and add classes to every build. */
+@source not "../pages/blog";
+@source not "../components/blog";
+@source not "../lib/blog.ts";
+@source not "../lib/blog-dates.mjs";
+/* END blog */
+/* analytics: its banner uses its own scoped styles, so Tailwind must not read it and add classes to every build */
+@source not "../components/analytics";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/source-serif-4";
 

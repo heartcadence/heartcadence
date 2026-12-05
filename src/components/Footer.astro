@@ -1,5 +1,13 @@
 ---
 import { SITE, NAV } from '../site';
+// BEGIN analytics
+import { analytics } from '../lib/analytics-config';
+const analyticsOn = analytics().enabled;
+// END analytics
+// BEGIN blog
+import { featureOn } from '../lib/flags';
+const blogOn = featureOn('BLOG'); // the Blog link shows only while PUBLIC_FEATURE_BLOG is on
+// END blog
 interface Props { lang?: 'en' | 'fr' }
 const { lang = 'en' } = Astro.props;
 const year = new Date().getFullYear();
@@ -25,6 +33,9 @@ const year = new Date().getFullYear();
     <nav aria-label="Footer">
       <ul class="grid gap-2">
         {NAV.map((item) => <li><a href={item.href} class="text-text hover:text-link">{item.label}</a></li>)}
+        {/* BEGIN blog */}
+        {blogOn && <li><a href="/blog/" class="text-text hover:text-link">Blog</a></li>}
+        {/* END blog */}
         <li><a href="/government-buyers/" class="text-text hover:text-link">For Government Buyers</a></li>
         <li><a href="/technology-providers/" class="text-text hover:text-link">Technology providers</a></li>
         <li><a href="/book-a-call/" class="text-text hover:text-link">Book a call</a></li>
@@ -36,6 +47,9 @@ const year = new Date().getFullYear();
       <p class="text-text-muted">{lang === 'fr' ? 'Numéro d’entreprise-approvisionnement (NEA)' : 'Procurement Business Number'}: {SITE.pbn}</p>
       <p><a href="/privacy/" class="text-text hover:text-link">{lang === 'fr' ? 'Politique de confidentialité (en anglais)' : 'Privacy policy'}</a></p>
       <p><a href="/accessibility/" class="text-text hover:text-link">{lang === 'fr' ? 'Accessibilité (en anglais)' : 'Accessibility'}</a></p>
+      {/* BEGIN analytics */}
+      {analyticsOn && <p><button type="button" data-consent-settings class="text-text hover:text-link" style="text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer;">Cookie settings</button></p>}
+      {/* END analytics */}
     </div>
   </div>
   <div class="border-t border-border">

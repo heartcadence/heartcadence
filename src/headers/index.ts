@@ -3,4 +3,6 @@
 // To register a feature, add a line like:
 //   export { default as booking } from './booking';
 // To remove it, delete that line (and the feature's file). See docs/integrations/feature-foundations.md.
+export {};
+export { default as analytics } from './analytics';
 export { default as booking } from './booking';
