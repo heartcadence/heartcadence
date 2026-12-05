@@ -9,12 +9,13 @@ English-only blog. Posts are plain Markdown files in git. The blog exists only w
 | `src/components/blog/` | Index page, post page, and the Article data for search engines (JSON-LD). |
 | `src/lib/blog.ts` | Reads published posts (never drafts), reading time, date format. |
 | `src/lib/blog-dates.mjs` | Real `lastmod` dates for the sitemap, taken from each post's `updatedDate` or `publishedDate`. |
+| `src/content/blog/*.md` | The posts. Fifteen are the company's LinkedIn articles (see below). |
 | `src/content/blog/sample-draft-post.md` | A placeholder draft that tests the pipeline. It is never published. Delete it when real posts exist. |
 
-Small labelled blocks (`BEGIN blog` ... `END blog`) in shared files: `src/layouts/Base.astro` (a `canonicalUrl` option for a post first published elsewhere), `astro.config.mjs` (sitemap `lastmod` for blog URLs), `src/styles/theme.css` (keeps Tailwind from reading blog files).
+Small labelled blocks (`BEGIN blog` ... `END blog`) in shared files: `src/layouts/Base.astro` (a `canonicalUrl` option for a post first published elsewhere), `astro.config.mjs` (sitemap `lastmod` for blog URLs), `src/components/Footer.astro` (the Blog link), `src/styles/theme.css` (keeps Tailwind from reading blog files).
 
 ## Menu link
-There is no Blog link in the menu yet. The header has no room for a sixth item at 1024 px wide (it wraps to two lines). The owner decides where the link goes (for example the footer or the Resources page). Until then the blog is reached by its address.
+The Blog link is in the footer, shown only while the switch is on. It is not in the main menu: the header has no room for a sixth item at 1024 px wide (it wraps to two lines). The owner will pick a more prominent place later.
 
 ## Write and publish a post
 1. Add `src/content/blog/<name>.md` (small letters and hyphens). Copy the header from the sample post.
@@ -27,6 +28,13 @@ A missing or wrong field fails the build and names the file.
 Title, description, canonical link (its own address, or `canonicalUrl` if set), `og:type article` with published and modified times, a preview image if `ogImage` is set (otherwise the logo), Article data for search engines, reading time, newer and older links, and a sitemap entry with a real `lastmod`. Drafts get none of this because no page is built for them. `npm run dev` shows drafts, labelled, so an editor can preview, provided `PUBLIC_FEATURE_BLOG=true` is set in the local `.env` file.
 
 Not built yet: tag pages, RSS, search, comments. Tags are shown as plain labels.
+
+## The LinkedIn articles
+Fifteen posts were adapted from the company's LinkedIn page posts of November 2 to December 4, 2026 (source: the owner's draft emails). Each keeps the LinkedIn publish date as `publishedDate`. Changes from the LinkedIn text: hashtags and "tell us in the comments" prompts removed, a short answer first, question headings, internal links to the service pages and the booking page, a Sources section with the original links, and a closing line on time-sensitive items. No facts were added. Figures and rules in the news posts (Budget 2026, Procurement Ombud, Infrastructure Ontario, standing offers, Digital Transformation Canada) are as written in the drafts and were not re-verified. `[CONFIRM]` compare with the text actually posted on LinkedIn, and check the Remembrance Day posts (two on November 11) for their real dates.
+
+## SEO and answer-engine (GEO) practice used
+The Cloudflare notebook has no SEO or GEO guidance, so this follows widely used practice. Each post has: a title and description within search limits; an answer-first opening paragraph; headings that read as questions; short paragraphs and lists; visible sources with descriptive link text; a canonical link; `og:type article` with dates; Article and BreadcrumbList data (author is the company); keywords from tags; word count; related articles by shared tag (internal links); a real `lastmod` in the sitemap; and `robots.txt` already allows all crawlers.
+Not done: FAQ markup (Google shows FAQ results only for some sites, and questions would need to be invented), a blog entry in `public/llms.txt` (that file is a static page and cannot follow the switch; add the blog line in the change that turns the switch on), per-post preview images (the logo is used), RSS, tag pages.
 
 ## Data flow, cost and privacy
 Build time only. Nothing new runs in the visitor's browser, nothing new is sent anywhere, and no cookies are added. No new package. Pages are static files on Cloudflare Pages, so there is no Function or database use. If the analytics feature is on, it sees blog pages like any other page.

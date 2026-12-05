@@ -1,26 +1,39 @@
 ---
-// Article details for search engines (schema.org JSON-LD). Only facts from the post's own file.
+// Article and breadcrumb details for search engines and AI answer tools (schema.org JSON-LD).
+// Only facts from the post's own file. The author is the company when the post is signed with the company name.
 import { SITE } from '../../site';
 import { isoDay, type Post } from '../../lib/blog';
 
-interface Props { post: Post; url: string; image: string }
-const { post, url, image } = Astro.props;
-const { title, description, publishedDate, updatedDate, author } = post.data;
+interface Props { post: Post; url: string; image: string; words: number }
+const { post, url, image, words } = Astro.props;
+const { title, description, publishedDate, updatedDate, author, tags } = post.data;
 
-const data = {
-  '@context': 'https://schema.org',
+const isCompany = author === SITE.name;
+const article = {
   '@type': 'Article',
+  '@id': `${url}#article`,
   headline: title,
   description,
   datePublished: isoDay(publishedDate),
   dateModified: isoDay(updatedDate ?? publishedDate),
-  author: { '@type': 'Person', name: author },
+  author: isCompany ? { '@type': 'Organization', '@id': `${SITE.url}/#organization`, name: SITE.name } : { '@type': 'Person', name: author },
   publisher: { '@id': `${SITE.url}/#organization` },
+  isPartOf: { '@id': `${SITE.url}/#website` },
   mainEntityOfPage: url,
   image,
+  keywords: tags.map((tag) => tag.replace(/-/g, ' ')).join(', '),
+  wordCount: words,
   inLanguage: 'en-CA',
 };
+const breadcrumbs = {
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE.url}/blog/` },
+    { '@type': 'ListItem', position: 3, name: title },
+  ],
+};
 // "<" is escaped so no text in a post can close the script tag early.
-const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [article, breadcrumbs] }).replace(/</g, '\\u003c');
 ---
 <script type="application/ld+json" set:html={json} />
