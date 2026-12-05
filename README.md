@@ -4,7 +4,7 @@ The website for Heart Cadence Inc. Built with Astro and Tailwind CSS, hosted on 
 
 ## Run it on your computer
 
-You need Node.js 22.22 or newer.
+You need Node.js 22.23.4 or newer.
 
 ```
 npm install
