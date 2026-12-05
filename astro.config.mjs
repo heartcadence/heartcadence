@@ -3,6 +3,9 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import { headersIntegration } from './src/integrations/headers.ts';
+// BEGIN blog
+import { blogSerialize } from './src/lib/blog-dates.mjs';
+// END blog
 import { analyticsIntegration } from './src/integrations/analytics.ts';
 
 export default defineConfig({
@@ -17,7 +20,8 @@ export default defineConfig({
   // No lastmod: it was the build time for every URL, which tells search engines nothing. Real dates come with the blog.
   // One integration per line, so a feature adds or removes a single line.
   integrations: [
-    sitemap({ filter: (page) => !page.includes('/scorecards/') }),
+    // blog: real lastmod for blog pages only (src/lib/blog-dates.mjs); other URLs are untouched
+    sitemap({ filter: (page) => !page.includes('/scorecards/'), serialize: blogSerialize() }),
     headersIntegration(),
     analyticsIntegration(),
   ],
