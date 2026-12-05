@@ -4,7 +4,9 @@ description: "On some federal contracts, where your data is stored is a requirem
 publishedDate: 2026-12-02
 author: Heart Cadence Inc.
 tags: [data-residency, cloud, government-procurement]
-draft: false
+# HELD BACK: the cited Direction page is gone and was replaced by wording in the Directive on Service and Digital (4.4.3.14).
+# Check the claim in the second paragraph against the current directive before setting this to false.
+draft: true
 ---
 Can you say, in one sentence, where your business stores its data? On some federal contracts, where your data is stored is a requirement, not a preference. Many small businesses use cloud tools without checking where the data sits.
 

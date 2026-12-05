@@ -12,7 +12,7 @@ export const blogOn = (): boolean => featureOn('BLOG');
 export async function getPublishedPosts(): Promise<Post[]> {
   if (!blogOn()) return [];
   const posts = await getCollection('blog', (post) => !post.data.draft || import.meta.env.DEV);
-  return posts.sort((a, b) => b.data.publishedDate.valueOf() - a.data.publishedDate.valueOf());
+  return posts.sort((a, b) => b.data.publishedDate.valueOf() - a.data.publishedDate.valueOf() || a.id.localeCompare(b.id));
 }
 
 export const postPath = (post: Post): string => `/blog/${post.id}/`;
@@ -34,7 +34,7 @@ export function relatedPosts(post: Post, all: Post[], limit = 3): Post[] {
     .filter((other) => other.id !== post.id)
     .map((other) => ({ other, shared: other.data.tags.filter((tag) => mine.has(tag)).length }))
     .filter((entry) => entry.shared > 0)
-    .sort((a, b) => b.shared - a.shared || b.other.data.publishedDate.valueOf() - a.other.data.publishedDate.valueOf())
+    .sort((a, b) => b.shared - a.shared || b.other.data.publishedDate.valueOf() - a.other.data.publishedDate.valueOf() || a.other.id.localeCompare(b.other.id))
     .slice(0, limit)
     .map((entry) => entry.other);
 }

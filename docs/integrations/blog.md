@@ -9,8 +9,8 @@ English-only blog. Posts are plain Markdown files in git. The blog exists only w
 | `src/components/blog/` | Index page, post page, and the Article data for search engines (JSON-LD). |
 | `src/lib/blog.ts` | Reads published posts (never drafts), reading time, date format. |
 | `src/lib/blog-dates.mjs` | Real `lastmod` dates for the sitemap, taken from each post's `updatedDate` or `publishedDate`. |
-| `src/content/blog/*.md` | The posts. Fifteen are the company's LinkedIn articles (see below). |
-| `src/content/blog/sample-draft-post.md` | A placeholder draft that tests the pipeline. It is never published. Delete it when real posts exist. |
+| `src/content/blog/*.md` | The posts. Fourteen are the company's LinkedIn articles (a fifteenth is held back as a draft) (see below). |
+| `src/content/blog/sample-draft-post.md` | A placeholder draft that tests the pipeline. It is never published. Keep it as a template for the build checks; it is never published. |
 
 Small labelled blocks (`BEGIN blog` ... `END blog`) in shared files: `src/layouts/Base.astro` (a `canonicalUrl` option for a post first published elsewhere), `astro.config.mjs` (sitemap `lastmod` for blog URLs), `src/components/Footer.astro` (the Blog link), `src/styles/theme.css` (keeps Tailwind from reading blog files).
 
@@ -30,7 +30,7 @@ Title, description, canonical link (its own address, or `canonicalUrl` if set), 
 Not built yet: tag pages, RSS, search, comments. Tags are shown as plain labels.
 
 ## The LinkedIn articles
-Fifteen posts were adapted from the company's LinkedIn page posts of November 2 to December 4, 2026 (source: the owner's draft emails). Each keeps the LinkedIn publish date as `publishedDate`. Changes from the LinkedIn text: hashtags and "tell us in the comments" prompts removed, a short answer first, question headings, internal links to the service pages and the booking page, a Sources section with the original links, and a closing line on time-sensitive items. No facts were added. Figures and rules in the news posts (Budget 2026, Procurement Ombud, Infrastructure Ontario, standing offers, Digital Transformation Canada) are as written in the drafts and were not re-verified. `[CONFIRM]` compare with the text actually posted on LinkedIn, and check the Remembrance Day posts (two on November 11) for their real dates.
+Fifteen posts were adapted from the company's LinkedIn page posts of November 2 to December 4, 2026 . Each keeps the LinkedIn publish date as `publishedDate`. Changes from the LinkedIn text: hashtags and "tell us in the comments" prompts removed, a short answer first, question headings, internal links to the service pages and the booking page, a Sources section with the original links, and a closing line on time-sensitive items. No facts were added. Figures and rules in the news posts (Budget 2026, Procurement Ombud, Infrastructure Ontario, standing offers, Digital Transformation Canada) are as written in the drafts and were not re-verified. The post `where-your-business-stores-its-data` is `draft: true` because its main source page no longer exists and the current rule is worded differently; fix the text before publishing. `[CONFIRM]` compare with the text actually posted on LinkedIn, and check the Remembrance Day posts (two on November 11) for their real dates.
 
 ## SEO and answer-engine (GEO) practice used
 The Cloudflare notebook has no SEO or GEO guidance, so this follows widely used practice. Each post has: a title and description within search limits; an answer-first opening paragraph; headings that read as questions; short paragraphs and lists; visible sources with descriptive link text; a canonical link; `og:type article` with dates; Article and BreadcrumbList data (author is the company); keywords from tags; word count; related articles by shared tag (internal links); a real `lastmod` in the sitemap; and `robots.txt` already allows all crawlers.

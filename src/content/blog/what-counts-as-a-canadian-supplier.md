@@ -1,6 +1,6 @@
 ---
 title: "What counts as a Canadian supplier under Buy Canadian"
-description: "The Procurement Ombud says the definition of a Canadian supplier is the top issue raised with his office. Here are the criteria and what to prepare."
+description: "The Procurement Ombud says the definition of a Canadian supplier is the top issue raised with the Ombud's office. Here are the criteria and what to prepare."
 publishedDate: 2026-11-06
 author: Heart Cadence Inc.
 tags: [buy-canadian, government-procurement]

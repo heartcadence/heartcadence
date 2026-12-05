@@ -27,6 +27,6 @@ We help Canadian vendors get ready for these processes and keep delivery organiz
 ## Sources
 
 - Treasury Board of Canada Secretariat: [National standing offers for carbon dioxide removal credits](https://www.canada.ca/en/treasury-board-secretariat/news/2026/11/national-standing-offers-for-carbon-dioxide-removal-credits.html) (November 19, 2026)
-- Procurement Assistance Canada: [Supplying Professional Services](https://www.canada.ca/content/dam/pspc-spac/documents/pac/supplying-professional-services.pdf) (PDF)
+- Procurement Assistance Canada: [Seminar notes: Supplying professional services to the Government of Canada](https://www.canada.ca/en/public-services-procurement/services/acquisitions/support-for-businesses/searching-opportunities/supplying-services.html)
 
 This article reflects what was published at the date above.
