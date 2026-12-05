@@ -40,9 +40,10 @@ Events already sent stay in PostHog; deletion is a manual request until a runboo
 `/api/geo` counts against the shared 100,000 Function requests a day, once per visitor with no saved choice. PostHog: 1 million events a month free; set the $0 limit.
 
 ## Files
-`src/lib/analytics-config.ts`, `consent.ts`, `geo.ts`, `regions.ts`; `src/headers/analytics.ts` (registered in `src/headers/index.ts`); `src/components/analytics/Analytics.astro` and `AnalyticsPrivacy.astro`; `functions/api/geo.ts`. Shared files with labelled `analytics` blocks: `src/layouts/Base.astro`, `src/components/Footer.astro`, `src/pages/privacy.astro`.
+`src/lib/analytics-config.ts`, `consent.ts`, `geo.ts`, `regions.ts`; `src/headers/analytics.ts` (registered in `src/headers/index.ts`); `src/components/analytics/Analytics.astro` and `AnalyticsPrivacy.astro`; `functions/api/geo.ts`; `src/integrations/analytics.ts` and `Off.astro` (swap the component for an empty stand-in when the switch is off, because Astro collects a component's script and styles from the import graph even when it is never rendered). Shared files with labelled `analytics` blocks: `src/layouts/Base.astro`, `src/components/Footer.astro`, `src/pages/privacy.astro`, `src/styles/theme.css` (one `@source not` line), `astro.config.mjs` (one line).
 
 ## Lessons from building it
+- Tailwind and Astro read every source file, rendered or not: a plain word such as "container" in a comment added a CSS class to every page. Keep feature files free of such words or exclude them.
 - PostHog's `ip` option is deprecated and does nothing; discarding IP is a project setting.
 - Pass settings to the browser script as a JSON blob, not `define:vars` (imports then fail silently).
 - A local test server (`wrangler pages dev dist`) mocks `request.cf`, so real region detection still needs a preview check.
