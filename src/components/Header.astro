@@ -2,8 +2,11 @@
 import ThemeToggle from './ThemeToggle.astro';
 import { NAV } from '../site';
 
-interface Props { lang?: 'en' | 'fr' }
+interface Props { lang?: 'en' | 'fr'; variant?: 'standard' | 'focused' }
 const { lang = 'en' } = Astro.props;
+// BEGIN landing
+const focused = Astro.props.variant === 'focused'; // ad landing pages: logo and theme switch only
+// END landing
 const path = Astro.url.pathname;
 const isCurrent = (href: string) =>
   path === href || path === href.replace(/\/$/, '') || (href === '/government/' && path.startsWith('/government-buyers')) ||
@@ -16,6 +19,8 @@ const isCurrent = (href: string) =>
       <img class="logo-dark h-9 w-auto" src="/images/heart-cadence-logo-reversed.svg" alt="" width="173" height="36" />
     </a>
 
+    {/* BEGIN landing */}
+    {!focused && (
     <nav aria-label="Main" class="hidden lg:block">
       <ul class="flex items-center gap-6 text-[0.9375rem]">
         {NAV.map((item) => (
@@ -34,10 +39,15 @@ const isCurrent = (href: string) =>
         </li>
       </ul>
     </nav>
+    )}{/* END landing */}
 
     <div class="flex items-center gap-3">
-      <a href="/book-a-call/" class="btn-primary hidden sm:inline-flex">{lang === 'fr' ? 'Prendre rendez-vous' : 'Book a call'}</a>
+      {/* BEGIN landing */}
+      {!focused && <a href="/book-a-call/" class="btn-primary hidden sm:inline-flex">{lang === 'fr' ? 'Prendre rendez-vous' : 'Book a call'}</a>}
+      {/* END landing */}
       <ThemeToggle />
+      {/* BEGIN landing */}
+      {!focused && (
       <button
         type="button"
         id="menu-button"
@@ -48,9 +58,12 @@ const isCurrent = (href: string) =>
         <span class="sr-only">Menu</span>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
+      )}{/* END landing */}
     </div>
   </div>
 
+  {/* BEGIN landing */}
+  {!focused && (
   <nav id="mobile-menu" aria-label="Main" class="lg:hidden border-t border-border" hidden>
     <ul class="container-site py-3">
       {NAV.map((item) => (
@@ -66,6 +79,7 @@ const isCurrent = (href: string) =>
       </li>
     </ul>
   </nav>
+  )}{/* END landing */}
 </header>
 
 <script>

@@ -19,6 +19,13 @@
 @source not "../lib/blog.ts";
 @source not "../lib/blog-dates.mjs";
 /* END blog */
+/* BEGIN landing */
+/* Landing pages style themselves with scoped CSS, so Tailwind must not read their files and add classes to every build. */
+@source not "../pages/lp";
+@source not "../components/landing";
+@source not "../lib/landing.ts";
+@source not "../lib/attribution.ts";
+/* END landing */
 /* analytics: its banner uses its own scoped styles, so Tailwind must not read it and add classes to every build */
 @source not "../components/analytics";
 @import "@fontsource-variable/inter";
