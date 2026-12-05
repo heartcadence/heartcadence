@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import { headersIntegration } from './src/integrations/headers.ts';
+import { analyticsIntegration } from './src/integrations/analytics.ts';
 
 export default defineConfig({
   site: 'https://heartcadence.com',
@@ -18,6 +19,7 @@ export default defineConfig({
   integrations: [
     sitemap({ filter: (page) => !page.includes('/scorecards/') }),
     headersIntegration(),
+    analyticsIntegration(),
   ],
   vite: { plugins: [tailwindcss()] },
 });

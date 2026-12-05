@@ -1,5 +1,9 @@
 ---
 import { SITE, NAV } from '../site';
+// BEGIN analytics
+import { analytics } from '../lib/analytics-config';
+const analyticsOn = analytics().enabled;
+// END analytics
 interface Props { lang?: 'en' | 'fr' }
 const { lang = 'en' } = Astro.props;
 const year = new Date().getFullYear();
@@ -36,6 +40,9 @@ const year = new Date().getFullYear();
       <p class="text-text-muted">{lang === 'fr' ? 'Numéro d’entreprise-approvisionnement (NEA)' : 'Procurement Business Number'}: {SITE.pbn}</p>
       <p><a href="/privacy/" class="text-text hover:text-link">{lang === 'fr' ? 'Politique de confidentialité (en anglais)' : 'Privacy policy'}</a></p>
       <p><a href="/accessibility/" class="text-text hover:text-link">{lang === 'fr' ? 'Accessibilité (en anglais)' : 'Accessibility'}</a></p>
+      {/* BEGIN analytics */}
+      {analyticsOn && <p><button type="button" data-consent-settings class="text-text hover:text-link" style="text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer;">Cookie settings</button></p>}
+      {/* END analytics */}
     </div>
   </div>
   <div class="border-t border-border">
