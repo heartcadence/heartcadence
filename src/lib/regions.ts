@@ -3,8 +3,7 @@
 // One list, used by the /api/geo function (which answers the browser) and by the Google Consent Mode defaults.
 //
 // This list is a technical reading of a legal question. It has not been reviewed by a lawyer: Jason and his
-// counsel own it. Do not narrow it without their agreement. Source of the starting list: the sister project's
-// reviewed note (Quebec Law 25, EEA, UK, Switzerland, plus Colombia and Nigeria).
+// counsel own it. Starting list: Quebec Law 25, the GDPR and UK GDPR, the Swiss FADP, plus Colombia and Nigeria.
 
 export const RESTRICTED_REGIONS: readonly string[] = [
   'CA-QC', // Quebec: Law 25
