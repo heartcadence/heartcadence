@@ -20,7 +20,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 <!-- Opt-in screen: shown to visitors in Quebec, the EEA, the UK, Switzerland and similar places, to anyone sending
      Global Privacy Control, when the region cannot be confirmed, and whenever "Cookie settings" is chosen.
      Accept and Reject are the same size and weight. Nothing loads until Accept. English only. -->
-<div id="hci-consent-banner" hidden role="dialog" aria-labelledby="hci-consent-title" lang="en"
+<div id="hci-consent-banner" hidden tabindex="-1" role="dialog" aria-labelledby="hci-consent-title" lang="en"
   class="hci-consent">
   <p id="hci-consent-title" class="hci-title">Can we use analytics?</p>
   <p class="hci-text">
@@ -67,13 +67,15 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   let gtmLoaded = false;
 
   const hide = () => { if (banner) banner.hidden = true; if (notice) notice.hidden = true; };
-  const showBanner = () => { if (notice) notice.hidden = true; if (banner) { banner.hidden = false; $('hci-consent-accept')?.focus(); } };
+  const showBanner = (moveFocus = false) => { if (notice) notice.hidden = true; if (banner) { banner.hidden = false; if (moveFocus) banner.focus(); } };
   const showNotice = () => { if (banner) banner.hidden = true; if (notice) notice.hidden = false; };
 
   // PostHog is fetched only after consent, so a visitor who has not agreed downloads none of it.
   function startPostHog(): Promise<void> {
     if (!cfg.posthogKey || !cfg.posthogHost) return Promise.resolve();
     posthogStarting ??= import('posthog-js').then(({ default: ph }) => {
+      // The visitor may have turned analytics off while the code was downloading: then nothing starts.
+      if (!hasAnalyticsConsent()) { posthogStarting = null; return; }
       ph.init(cfg.posthogKey!, {
         api_host: cfg.posthogHost!,
         persistence: 'localStorage',           // no cookies of our own
@@ -97,7 +99,8 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
     gtmLoaded = true;
     const w = window as any;
     w.dataLayer = w.dataLayer || [];
-    const gtag = (...args: unknown[]) => w.dataLayer.push(args);
+    // Google's own form: its loader recognises consent commands only when they arrive as an arguments object.
+    function gtag(..._args: unknown[]) { w.dataLayer.push(arguments); }
     // Consent Mode: everything denied except analytics measurement, which the visitor just allowed.
     // Advertising stays denied; no advertising tag is part of this feature.
     gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', security_storage: 'granted' });
@@ -145,7 +148,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   $('hci-notice-off')?.addEventListener('click', withdraw);
   $('hci-notice-ok')?.addEventListener('click', hide);
   // The footer control always opens the full, equal choice.
-  document.querySelectorAll('[data-consent-settings]').forEach((el) => el.addEventListener('click', showBanner));
+  document.querySelectorAll('[data-consent-settings]').forEach((el) => el.addEventListener('click', () => showBanner(true)));
 
   window.addEventListener(CONSENT_EVENT, (e) => applyConsent((e as CustomEvent<ConsentState>).detail, !(e as CustomEvent<ConsentState>).detail.implied));
 
@@ -156,16 +159,17 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
       return;
     }
     const { restricted } = await checkJurisdiction();
-    if (restricted) return showBanner();
+    if (restricted) return showBanner(false);
     // Outside the opt-in places: on by default, with a notice. If the default cannot be recorded, ask instead.
     if (writeConsent(true, { implied: true })) showNotice();
-    else showBanner();
-  })().catch(showBanner);
+    else showBanner(false);
+  })().catch(() => showBanner(false));
 </script>
 
 <style>
   .hci-consent { position: fixed; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; z-index: 50; max-width: 36rem; margin: 0 auto; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--card-shadow); }
   .hci-consent[hidden] { display: none; }
+  .hci-consent:focus { outline: none; }
   .hci-title { margin: 0; font-weight: 600; color: var(--heading); }
   .hci-text { margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.5; }
   .hci-link { color: var(--link); }
