@@ -1,0 +1,8 @@
+# Settings for running the scorecard function on your computer. Copy to .dev.vars (which git ignores)
+# and fill in DUMMY values only. Never put the real Gmail refresh token or any real lead data in a local
+# file: this folder may sync to a cloud drive. See docs/release.md before running anything.
+GMAIL_CLIENT_ID=dummy-client-id
+GMAIL_CLIENT_SECRET=dummy-client-secret
+GMAIL_REFRESH_TOKEN=dummy-refresh-token
+GMAIL_SENDER=sender@example.invalid
+NOTIFY_TO=notify@example.invalid

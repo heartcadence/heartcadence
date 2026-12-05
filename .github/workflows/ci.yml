@@ -1,0 +1,77 @@
+# Checks every pull request into dev or main, and every push to those branches.
+# Standard GitHub-hosted runners are free for a public repository.
+# These runs are separate from Cloudflare Pages builds and do not use the 500 builds a month.
+# Actions are pinned to a full commit id (the comment names the release) so a moved tag cannot change them.
+# The gitleaks scanner version is pinned in the secrets job.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/verify-build.mjs
+      # Not blocking: reports known advisories without failing the PR.
+      - run: npm audit --audit-level=high
+        continue-on-error: true
+
+  typecheck:
+    name: Type check (astro check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Report only for now. The starting count is 1 error (src/scripts/scorecard.ts, a TypeScript 6
+      # typing complaint). Remove continue-on-error once it is cleared so new errors fail the PR.
+      - run: npx astro check
+        continue-on-error: true
+
+  secrets:
+    name: Secrets scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # On a pull request the action lists the PR's commits through the API, so it needs to read pull requests.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Scans the commits in the PR (or the commits pushed). It does not rescan the whole history each time.
+      # The gitleaks action needs a licence key only for organisation-owned repositories.
+      # This repository belongs to a user account. If it ever moves to an organisation, this job fails
+      # until a key is added as the GITLEAKS_LICENSE secret (or the job is changed to the free CLI).
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Do not try to post review comments (that would need write access). A leak still fails the job.
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          # Pin the scanner too: the action downloads this gitleaks release on every run.
+          GITLEAKS_VERSION: 8.30.1
