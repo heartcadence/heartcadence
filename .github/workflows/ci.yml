@@ -2,6 +2,7 @@
 # Standard GitHub-hosted runners are free for a public repository.
 # These runs are separate from Cloudflare Pages builds and do not use the 500 builds a month.
 # Actions are pinned to a full commit id (the comment names the release) so a moved tag cannot change them.
+# The gitleaks scanner version is pinned in the secrets job.
 name: CI
 
 on:
@@ -72,3 +73,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Do not try to post review comments (that would need write access). A leak still fails the job.
           GITLEAKS_ENABLE_COMMENTS: "false"
+          # Pin the scanner too: the action downloads this gitleaks release on every run.
+          GITLEAKS_VERSION: 8.30.1
