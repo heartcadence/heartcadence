@@ -2,7 +2,7 @@
 import ThemeToggle from './ThemeToggle.astro';
 import { NAV } from '../site';
 
-interface Props { lang?: 'en' | 'fr'; variant?: 'standard' | 'focused' }
+interface Props { lang?: 'en' | 'fr'; variant?: 'standard' | 'focused' /* landing */ }
 const { lang = 'en' } = Astro.props;
 // BEGIN landing
 const focused = Astro.props.variant === 'focused'; // ad landing pages: logo and theme switch only

@@ -18,18 +18,18 @@ campaign: placeholder-campaign
 ctaLabel: Book a promotional free call
 sections:
   - heading: Placeholder heading
-    body: "Placeholder paragraph.\n\nA blank line (written as \n\n) starts a new paragraph."
+    body: "Placeholder paragraph.\n\nPlaceholder second paragraph."
 ---
 ```
-Write the copy to the checklist in `docs/integrations/content-seo-checklist.md` (landing section) and the brand voice rules: plain language, short sentences, no promises of wins, no pricing wording, the call is a "promotional free call".
+In the body text, a blank line starts a new paragraph (inside quotes it is written as backslash n twice). Write the copy to the checklist in `docs/integrations/content-seo-checklist.md` (landing section) and the brand voice rules: plain language, short sentences, no promises of wins, no pricing wording, the call is a "promotional free call".
 
 ## Campaign attribution
-`src/lib/attribution.ts` reads the standard campaign fields from the address (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`). The page script passes them, with the page's `campaign` and `variant`, to `track()` as `landing_viewed` (page opened) and `cta_clicked` (button clicked).
+`src/lib/attribution.ts` reads the standard campaign fields from the address (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`). The page script passes them, with the page's `campaign` and `variant`, to `track()` as `cta_clicked` when the button is clicked. Page opens are not tracked by this feature: the analytics tool's own page view already records the address with its `utm_*` fields once consent is in place. (A separate page-open event was tried and dropped: the analytics tool loads after the page, so the event would almost always be lost.)
 - **Nothing is sent without consent.** The script reads nothing unless the visitor has agreed to analytics (`hasAnalyticsConsent()`), and `track()` drops every call while no analytics sink is registered. With analytics off, this feature does nothing in the browser.
 - Each field is sent only if it is plain text up to 100 characters. Anything else is dropped.
 - The value of an advertiser click id (`gclid`, `fbclid` and similar) is not sent. Only the kind (`click_id_type`) is. `[CONFIRM]`: if the owner later needs the value for offline conversion matching, that is a separate decision with a privacy page update.
 - Nothing is stored in the browser by this feature.
-- Known limit: `landing_viewed` can be dropped if the analytics tool has not finished loading when the page opens. The tool's own page view still records the address with its campaign fields. `cta_clicked` is sent after the page has settled. `[CONFIRM]` on a real preview once analytics is live.
+- `[CONFIRM]` on a real preview once analytics is live: the click leaves the page straight away, so check that `cta_clicked` reaches the analytics tool before the page unloads.
 
 ## Shared files touched (small labelled `landing` blocks)
 `src/layouts/Base.astro` (the `variant` prop), `src/components/Header.astro` (hides the menu and button when focused), `src/styles/theme.css` (`@source not` lines so Tailwind does not read landing files), `astro.config.mjs` (sitemap filter excludes `/lp/`). New files: `src/pages/lp/[slug].astro`, `src/components/landing/LandingPage.astro`, `src/lib/landing.ts`, `src/lib/attribution.ts`.

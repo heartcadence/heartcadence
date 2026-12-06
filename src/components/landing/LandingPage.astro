@@ -42,21 +42,14 @@ const external = /^https:/.test(ctaHref);
 
 <script>
   import { track } from '../../lib/track';
-  import { hasAnalyticsConsent, CONSENT_EVENT } from '../../lib/consent';
+  import { hasAnalyticsConsent } from '../../lib/consent';
   import { readAttribution } from '../../lib/attribution';
 
   const root = document.querySelector<HTMLElement>('[data-lp-campaign]');
   if (root) {
     const base = () => ({ campaign: root.dataset.lpCampaign ?? '', variant: root.dataset.lpVariant ?? '', ...readAttribution(location.search) });
-    let viewSent = false;
     // Nothing is read or sent without analytics consent. track() drops the call as well when no sink is registered.
-    const sendView = () => {
-      if (viewSent || !hasAnalyticsConsent()) return;
-      viewSent = true;
-      track('landing_viewed', base());
-    };
-    sendView();
-    window.addEventListener(CONSENT_EVENT, sendView);
+    // Only the click is tracked here: the analytics tool's own page view already records the address with its campaign fields.
     root.querySelectorAll('[data-lp-cta]').forEach((el) =>
       el.addEventListener('click', () => {
         if (hasAnalyticsConsent()) track('cta_clicked', base());
