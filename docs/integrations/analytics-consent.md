@@ -4,13 +4,13 @@ Switch: `PUBLIC_FEATURE_ANALYTICS=true` (build time). Off by default, and it sta
 The feature does nothing unless a vendor is also configured: `PUBLIC_POSTHOG_KEY` (starts with `phc_`) and/or `PUBLIC_GTM_ID` (`GTM-...`), optionally `PUBLIC_POSTHOG_HOST` (`https://us.i.posthog.com` default, or `https://eu.i.posthog.com`). Set them in Cloudflare Pages settings, never in the repository. Other PostHog hosts (a proxy) are refused until reviewed.
 
 ## Who sees what
-- **Restricted visitors**: Quebec, the EEA, the UK, Switzerland, Colombia, Nigeria, anyone whose browser sends Global Privacy Control, and anyone whose region cannot be confirmed. They see a banner with Accept and Reject at equal size and weight. Nothing from PostHog or Google is requested until Accept.
+- **Restricted visitors**: Quebec, the EEA, the UK, Switzerland, Colombia, Nigeria, anyone whose browser sends Global Privacy Control or Do Not Track, and anyone whose region cannot be confirmed. They see a banner with Accept and Reject at equal size and weight. Nothing from PostHog or Google is requested until Accept.
 - **Everyone else**: analytics are on by default. A notice says so, names the tools and offers "Turn off analytics" (immediate) and "OK".
 - **Everyone**: "Cookie settings" in the footer reopens the full Accept/Reject choice. Cloudflare Web Analytics, if enabled in the Cloudflare account, is cookieless, aggregate and separate from this feature.
 - The region list is in `src/lib/regions.ts`. It is a technical reading of a legal question and has not been reviewed by a lawyer.
 
 ## Data flow
-1. A visitor with no saved choice: if Global Privacy Control is on, the banner shows with no request. Otherwise the browser calls `GET /api/geo` (same site, `functions/api/geo.ts`). It answers `{"restricted": true|false}` from Cloudflare's own edge data. Nothing is stored or logged and no third party is called.
+1. A visitor with no saved choice: if Global Privacy Control or Do Not Track is on, the banner shows with no request. Otherwise the browser calls `GET /api/geo` (same site, `functions/api/geo.ts`). It answers `{"restricted": true|false}` from Cloudflare's own edge data. Nothing is stored or logged and no third party is called.
 2. The answer is cached in the visitor's browser (`hci_region_v1`, 24 hours; a failed lookup 10 minutes), so the function runs once per visitor and not once per page view. Once a choice is saved the function is never called again.
 3. The choice is saved in the visitor's browser (`hci_consent_v1`). Nothing about it is sent to us.
 4. On consent, the browser loads PostHog (bundled with the site, fetched only after consent) and Google Tag Manager (`googletagmanager.com`). PostHog sends page views and the named events to its cloud host. The page view records the page address, so advertiser click ids (`gclid`, `fbclid` and similar) are removed before sending, both from addresses and from the properties the tool copies them into (`src/lib/strip-click-ids.ts`, tested by `npm run test:analytics`). Campaign fields (`utm_*`) are kept. Google Tag Manager is separate: a tag added there sees the address itself. It uses local storage (no cookies of ours), no autocapture, no session recording, no surveys, no feature-flag requests, and no person profiles for anonymous visitors.
@@ -47,3 +47,5 @@ Events already sent stay in PostHog; deletion is a manual request until a runboo
 - PostHog's `ip` option is deprecated and does nothing; discarding IP is a project setting.
 - Pass settings to the browser script as a JSON blob, not `define:vars` (imports then fail silently).
 - A local test server (`wrangler pages dev dist`) mocks `request.cf`, so real region detection still needs a preview check.
+- PostHog's `respect_dnt: true` also treats Global Privacy Control as Do Not Track and refuses capture even after `opt_in_capturing()`, so an Accept click would do nothing. Our own check is the single gate (GPC and Do Not Track are opt-in only), so it is set to false.
+- PostHog's `reset()` also clears its opt-out flag. On withdrawal call `reset()` first and `opt_out_capturing()` last.

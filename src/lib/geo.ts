@@ -2,7 +2,8 @@
 // choice sees. It is never a substitute for their own choice and it fails toward the strict screen.
 //
 // Order of checks:
-//  1. Global Privacy Control (a browser setting that says "do not track me"): treated as restricted, no request made.
+//  1. Global Privacy Control or Do Not Track (browser settings that say "do not track me"): treated as restricted, no request made.
+//     The visitor can still choose Accept, and PostHog is configured not to override that (respect_dnt false).
 //  2. A saved answer from the last 24 hours (so a visitor who has not yet chosen does not call the function on every page).
 //  3. One request to /api/geo (same site, reads Cloudflare's own edge data; no third party sees the visitor).
 //  Any error, timeout or odd answer means restricted. A failed lookup is remembered for 10 minutes only.
@@ -18,7 +19,9 @@ export interface Jurisdiction {
 }
 
 export async function checkJurisdiction(): Promise<Jurisdiction> {
-  if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; doNotTrack?: string | null };
+  const dnt = [nav.doNotTrack, (window as unknown as { doNotTrack?: string | null }).doNotTrack].some((v) => v === '1' || v === 'yes');
+  if (nav.globalPrivacyControl === true || dnt) {
     return { restricted: true, source: 'gpc' };
   }
 

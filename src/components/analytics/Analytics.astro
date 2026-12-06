@@ -18,7 +18,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 <script type="application/json" id="hci-analytics-config" is:inline set:html={JSON.stringify(config)} />
 
 <!-- Opt-in screen: shown to visitors in Quebec, the EEA, the UK, Switzerland and similar places, to anyone sending
-     Global Privacy Control, when the region cannot be confirmed, and whenever "Cookie settings" is chosen.
+     Global Privacy Control or Do Not Track, when the region cannot be confirmed, and whenever "Cookie settings" is chosen.
      Accept and Reject are the same size and weight. Nothing loads until Accept. English only. -->
 <div id="hci-consent-banner" hidden tabindex="-1" role="dialog" aria-labelledby="hci-consent-title" lang="en"
   class="hci-consent">
@@ -88,7 +88,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
         disable_session_recording: true,       // pinned here: the dashboard setting must never start recordings
         disable_surveys: true,
         advanced_disable_flags: true,          // no feature-flag requests
-        respect_dnt: true,
+        respect_dnt: false,                    // our own check (src/lib/geo.ts) treats GPC and Do Not Track as opt-in only; PostHog's own refusal would silently override a visitor's Accept
       });
       posthog = ph;
       (window as any).posthog = ph;
@@ -123,8 +123,9 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
         if (explicit) posthog.capture('consent_granted', { category: 'analytics' });
       });
     } else if (posthog) {
-      posthog.opt_out_capturing();
+      // Order matters: reset() also clears PostHog's opt-out flag, so it comes first and the opt-out last.
       posthog.reset(); // a fresh anonymous id: withdrawal also cuts the link to earlier activity
+      posthog.opt_out_capturing();
     }
   }
 
