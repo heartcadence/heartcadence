@@ -2,8 +2,10 @@
 // docs/integrations/content-seo-checklist.md. Run after a build: node scripts/check-content.mjs [dist]
 // With the blog and landing switches off there are no such pages and the script passes.
 // It reads the built HTML only. It does not change anything and needs no packages.
+// The rules (word lists, limits, link lists) are in scripts/content-rules.mjs, shared with check-content-source.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
+import { LIMITS, BANNED_RE, EM_DASH, EXCLAMATION_IN_TEXT, SERVICE_LINK_HTML, outsideLinksInHtml, GENERIC_LINK_TEXT } from './content-rules.mjs';
 
 const dist = path.resolve(process.argv[2] ?? 'dist');
 const problems = [];
@@ -39,7 +41,7 @@ for (const file of pages) {
   else if (titles.has(title)) fail(rel, `title is the same as ${titles.get(title)}`);
   else titles.set(title, rel);
   const desc = (html.match(/<meta name="description" content="([^"]*)"/) ?? [])[1];
-  if (!desc || desc.length < 50 || desc.length > 160) fail(rel, 'description missing or not 50 to 160 characters');
+  if (!desc || desc.length < LIMITS.description.min || desc.length > LIMITS.description.max) fail(rel, `description missing or not ${LIMITS.description.min} to ${LIMITS.description.max} characters`);
   if (/<meta name="robots" content="[^"]*noindex/.test(html)) noindexUrls.add(rel);
   if (isLanding && !noindexUrls.has(rel)) console.log(`note: ${rel} is indexable (landing pages are noindex by default)`);
 
@@ -51,7 +53,7 @@ for (const file of pages) {
   for (const img of html.match(/<img\b[^>]*>/g) ?? []) if (!/\salt=/.test(img)) fail(rel, 'an image has no alt attribute');
   for (const m of main.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)) {
     const text = strip(m[1]).trim().toLowerCase();
-    if (/^(click here|read more|learn more|here|more|link)$/.test(text)) fail(rel, `link text "${text}" does not say where it goes`);
+    if (GENERIC_LINK_TEXT.test(text)) fail(rel, `link text "${text}" does not say where it goes`);
   }
 
   // Structured data: every block must parse; posts need full Article and BreadcrumbList data.
@@ -73,17 +75,17 @@ for (const file of pages) {
       if (article.publisher && !article.publisher.logo) fail(rel, 'Article publisher has no logo');
     }
     if (!nodes.some((n) => n['@type'] === 'BreadcrumbList')) fail(rel, 'no BreadcrumbList data');
-    const external = [...main.matchAll(/href="(https?:\/\/(?!(?:www\.)?heartcadence\.com)[^"]+)"/g)];
+    const external = outsideLinksInHtml(main);
     if (external.length === 0) warn(rel, 'no link to an outside source (add one only if the post rests on a real source)');
-    if (!/href="\/(?:services|government|how-we-work|book-a-call)\b/.test(main)) fail(rel, 'no link to a service or booking page');
+    if (!SERVICE_LINK_HTML.test(main)) fail(rel, 'no link to a service or booking page');
     if (!/<time\b[^>]*datetime=/.test(main)) fail(rel, 'no visible published date');
   }
 
   // Brand voice in the visible text: no em dashes, exclamation marks or banned words.
   const text = strip(main);
-  if (/—/.test(text)) fail(rel, 'contains an em dash');
-  if (/!/.test(text)) fail(rel, 'contains an exclamation mark');
-  const banned = text.match(/\b(unlock\w*|seamless\w*|leverag\w*|empower\w*)\b/i);
+  if (EM_DASH.test(text)) fail(rel, 'contains an em dash');
+  if (EXCLAMATION_IN_TEXT.test(text)) fail(rel, 'contains an exclamation mark');
+  const banned = text.match(BANNED_RE);
   if (banned) fail(rel, `contains the word "${banned[0]}"`);
 }
 

@@ -70,6 +70,7 @@ PUBLIC_FEATURE_BLOG=true PUBLIC_FEATURE_LANDING=true npm run build
 node scripts/check-content.mjs
 ```
 The first reads the files, drafts included, and fails on voice, placeholders, file names and structure; it warns on wording that needs a person's eye (prices, guarantees, thin posts, an indexable ad page). The last two check the built pages (one h1, canonical, title and description, headings, image text, link text, structured data, sitemap). The same checks run in GitHub on every pull request ("Content checks"). A warning is not a failure: read it, and say in the pull request why you left it.
+The rules themselves (banned words, length limits, link lists) are written once in `scripts/content-rules.mjs`, and both checks read it. The first check also fails if this document, the checklist, the pull request template or the two content schemas say something different from that file. To change a rule, change that file first, then fix the sentence the check points to.
 On Windows, use the Node version in `.nvmrc` (`node -v`). Set the switches with `$env:PUBLIC_FEATURE_BLOG='true'` in PowerShell.
 
 ## Never
