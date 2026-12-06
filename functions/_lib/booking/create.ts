@@ -26,6 +26,7 @@ import { validateBody } from './validate.ts';
 
 const MAX_BODY = 20_000;
 const SLOT_MS = BOOKING.slotMinutes * 60_000;
+let warnedNoIpSecret = false;
 
 interface Confirmed { startIso: string; endIso: string; meetUrl: string | null; reference: string }
 
@@ -124,7 +125,10 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   const staleIso = new Date(now - BOOKING.pendingExpiryMinutes * 60_000).toISOString();
   // Coded IP: keyed hash only. With no usable secret nothing is stored and the per-IP limit is off (never a weak fallback).
   const ipSecret = (env.BOOKING_IP_SECRET ?? '').trim();
-  if (ip && ipSecret.length < MIN_IP_SECRET_LENGTH) console.error('booking: BOOKING_IP_SECRET is not set, so no IP is stored and the per-IP limit is off');
+  if (ip && ipSecret.length < MIN_IP_SECRET_LENGTH && !warnedNoIpSecret) {
+    warnedNoIpSecret = true; // once per running instance, not on every request
+    console.error('booking: BOOKING_IP_SECRET is not set, so no IP is stored and the per-IP limit is off');
+  }
   const ipHash = ip && ipSecret.length >= MIN_IP_SECRET_LENGTH ? await hmacHex(ipSecret, `hci-bookings-ip:${ip}`) : null;
   if (ipHash && (await countByIp(db, ipHash, new Date(now - 3_600_000).toISOString())) >= BOOKING.maxPerIpPerHour) {
     return json(429, { ok: false, error: 'rate_limited' });
