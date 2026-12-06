@@ -74,20 +74,21 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   const db = env.BOOKING_DB;
   if (!db) return json(503, { ok: false, error: 'not_set_up' });
 
-  let host: Host;
-  try {
-    host = getHost(env);
-  } catch (e) {
-    console.error('booking:', e instanceof Error ? e.message : 'host settings');
-    return json(503, { ok: false, error: e instanceof HostConfigError ? e.code : 'not_set_up' });
-  }
-
   const id = await bookingId(input.emailNorm, input.slotIso);
   const existing = await getBooking(db, id);
 
   // 2. Replay: already confirmed, so repeat the stored answer and do nothing else.
   if (existing?.status === 'confirmed') {
     return confirmedReply({ startIso: existing.start_utc, endIso: existing.end_utc, meetUrl: existing.meet_url, reference: id }, { replay: true, emailed: existing.emailed === 1 });
+  }
+
+  // Host settings are read after the replay above, so a stored confirmed answer never depends on them.
+  let host: Host;
+  try {
+    host = getHost(env);
+  } catch (e) {
+    console.error('booking:', e instanceof Error ? e.message : 'host settings');
+    return json(503, { ok: false, error: e instanceof HostConfigError ? e.code : 'not_set_up' });
   }
 
   const endMs = input.slotMs + SLOT_MS;

@@ -194,3 +194,10 @@ test('trap: running 0001 again after 0002 brings the old one-column index back',
   assert.ok((await names()).includes('uq_bookings_active_slot'), 'documented: do not re-run 0001 after 0002');
   await ctx.db.prepare('DROP INDEX uq_bookings_active_slot').run(); // leave the schema as shipped for the other tests
 });
+
+test('a confirmed replay still answers when the host settings are gone', async () => {
+  assert.equal((await create(form())).status, 200);
+  const res = await create(form(), env({ GOOGLE_CALENDAR_ID: undefined }));
+  assert.equal(res.status, 200);
+  assert.equal(((await res.json()) as any).replay, true);
+});
