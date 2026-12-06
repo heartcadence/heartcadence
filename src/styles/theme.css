@@ -28,6 +28,7 @@
 /* END landing */
 /* analytics: its banner uses its own scoped styles, so Tailwind must not read it and add classes to every build */
 @source not "../components/analytics";
+@source not "../lib/strip-click-ids.ts";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/source-serif-4";
 
