@@ -12,9 +12,14 @@ import BookingPrivacy from '../components/booking/BookingPrivacy.astro';
 // The literal comparison lets the build drop this branch when the switch is off, so the page is then unchanged.
 const bookingOn = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
 // END booking
+// BEGIN privacy-copy
+import PrivacyDetails from '../components/privacy/PrivacyDetails.astro';
+// Longer wording (rights, regions, storage keys, transfers), shown when analytics or booking is switched on.
+const privacyExtended = analyticsOn || bookingOn;
+// END privacy-copy
 ---
 <Base title="Privacy policy" description="How Heart Cadence Inc. collects, uses and protects personal information.">
-  <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: November 25, 2026" />
+  <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: December 6, 2026" />
 
   <div class="container-site prose-site">
     <p>
@@ -29,7 +34,7 @@ const bookingOn = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
       <li><strong>When you book a call:</strong> your name, email address, and the time you choose. Booking is handled by Google Calendar.</li>
       )}
       {/* END booking */}
-      <li><strong>When you complete a scorecard:</strong> your name, work email, company name, your answers and score, and your choices about a follow-up call and marketing emails. To limit spam, we also store a coded (hashed) version of your IP address that cannot be turned back into the address, and your browser type.</li>
+      <li><strong>When you complete a scorecard:</strong> your name, work email, company name, your answers and score, and your choices about a follow-up call and marketing emails. To limit spam, we also store a coded (hashed) version of your IP address and your browser type. The code is one-way, but it is not anonymous: there are only so many possible addresses, so someone with the right tools could match a code back to an address. We treat it as personal information and delete it after 30 days.</li>
       <li><strong>When you visit the site:</strong> our hosting provider, Cloudflare, processes basic technical data such as your IP address and browser type to deliver and protect the site.</li>
     </ul>
     {/* BEGIN analytics */}
@@ -59,17 +64,30 @@ const bookingOn = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
       We use a small number of service providers to run our business, including Google (email and calendar) and Cloudflare (website hosting). They may store data outside Canada, including in the United States, where it may be subject to local laws. We share only what is needed for them to provide their service.
     </p>
     <p>Scorecard results are stored with Cloudflare in a data centre in eastern North America, and a copy is sent to our business email, hosted by Google.</p>
+    {/* BEGIN privacy-copy */}
+    {privacyExtended && <PrivacyDetails part="share" />}
+    {/* END privacy-copy */}
 
     <h2>How we protect it</h2>
     <p>Only our team can see your information. It travels over encrypted (HTTPS) connections and is stored with providers that protect their systems to industry standards.</p>
 
     <h2>How long we keep it</h2>
     <p>We keep personal information only as long as we need it for the purposes above, or as required by law.</p>
-    <p>We keep scorecard results for 24 months, then delete them, unless you become a client. The coded IP address is deleted after 30 days.</p>
+    <p>We keep scorecard results for 24 months, then delete them, unless you become a client. The coded IP address is deleted after 30 days. A copy of each scorecard notice, with your PDF report, also stays in our business email until we delete it.</p>
+    {/* BEGIN privacy-copy */}
+    {privacyExtended && <PrivacyDetails part="keep" />}
+    {/* END privacy-copy */}
 
     <h2>Your choices and rights</h2>
     <p>You can ask to see, correct or delete the personal information we hold about you. You can also withdraw your consent at any time, subject to legal or contract limits.</p>
     <p>To delete your scorecard results, email <a href={`mailto:${SITE.email}?subject=Delete%20my%20scorecard`}>{SITE.email}</a> with the subject "Delete my scorecard". We will confirm within 30 days.</p>
+    {/* BEGIN privacy-copy */}
+    {privacyExtended && <PrivacyDetails part="rights" />}
+    {/* END privacy-copy */}
+
+    {/* BEGIN privacy-copy */}
+    {privacyExtended && <PrivacyDetails part="more" />}
+    {/* END privacy-copy */}
 
     <h2>Contact our privacy officer</h2>
     <p>
