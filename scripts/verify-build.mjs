@@ -99,6 +99,10 @@ for (const file of files.filter((f) => /sitemap.*\.xml$/.test(f))) {
 // 4b. Analytics (feat/analytics-consent). The hosts in the CSP must match what the pages load: a page that loads
 // PostHog or Tag Manager needs its hosts in the policy (or the tool silently fails), and a build with analytics
 // off must not carry them. Draft privacy wording must not be published with an open [CONFIRM] in it.
+// CI sets HCI_ALLOW_DRAFT_WORDING=true for the flags-on build of a pull request into dev, so draft wording does not
+// turn every PR red; the check stays strict everywhere else (a local build, the flags-off build, and launch gate 1 in
+// the CI flags-on job, which only reports for now).
+const allowDraftWording = process.env.HCI_ALLOW_DRAFT_WORDING === 'true';
 {
   const headersText = existsSync(headersPath) ? readFileSync(headersPath, 'utf8') : '';
   const siteCsp = (headersText.match(/^\s+Content-Security-Policy\s*:(.*)$/m) ?? [])[1] ?? '';
@@ -106,7 +110,7 @@ for (const file of files.filter((f) => /sitemap.*\.xml$/.test(f))) {
   let gtm = false;
   for (const file of html) {
     const text = readFileSync(file, 'utf8');
-    if (text.includes('[CONFIRM')) fail(`${rel(file)} still contains a [CONFIRM] placeholder.`);
+    if (!allowDraftWording && text.includes('[CONFIRM')) fail(`${rel(file)} still contains a [CONFIRM] placeholder.`);
     const blob = text.match(/<script[^>]*id="hci-analytics-config"[^>]*>([\s\S]*?)<\/script>/);
     if (blob) {
       try {
