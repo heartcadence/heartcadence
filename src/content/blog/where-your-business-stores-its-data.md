@@ -1,20 +1,18 @@
 ---
 title: "Where does your business store its data? Answer before a federal bid"
-description: "On some federal contracts, where your data is stored is a requirement. Check where each cloud tool keeps data, if you can choose Canada, and who has access."
+description: "On some federal contracts, buyers ask where your data is stored. Check where each cloud tool keeps data, whether you can choose Canada, and who has access."
 publishedDate: 2026-12-02
 author: Heart Cadence Inc.
 tags: [data-residency, cloud, government-procurement]
-# HELD BACK: the cited Direction page is gone and was replaced by wording in the Directive on Service and Digital (4.4.3.14).
-# Check the claim in the second paragraph against the current directive before setting this to false.
-draft: true
+draft: false
 ---
-Can you say, in one sentence, where your business stores its data? On some federal contracts, where your data is stored is a requirement, not a preference. Many small businesses use cloud tools without checking where the data sits.
+Can you say, in one sentence, where your business stores its data? On some federal contracts, where your data is stored is a question the buyer asks, not a detail. Many small businesses use cloud tools without checking where the data sits.
 
 ## Why does data location matter?
 
 Email, file sharing, backups and project tools may all be stored in different countries.
 
-Government of Canada direction says Protected B, Protected C and Classified electronic data must be stored in a GC-approved computing facility in Canada. If a contract involves that kind of information, expect questions about where your systems keep it.
+Government of Canada guidance says that, for sensitive electronic information (Protected B, Protected C and Classified), computing facilities in Canada, or at a Government of Canada department abroad, must be identified and evaluated as a principal delivery option. The residency rule applies to stored data. It does not restrict data in transit. If a contract involves sensitive information, expect questions about where your systems keep it, and expect the contract itself to set the exact terms.
 
 Location is only part of the picture. A federal white paper on data sovereignty notes that data stored in Canada may still be subject to the laws of other countries.
 
@@ -32,7 +30,7 @@ We help clients compare cloud and backup options, then source and arrange them t
 
 ## Sources
 
-- Government of Canada: [Direction for Electronic Data Residency](https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/cloud-services/direction-electronic-data-residency.html). The page notes it is archived and replaced by a requirement in the Directive on Service and Digital.
+- Government of Canada: [Guideline on Service and Digital](https://www.canada.ca/en/government/system/digital-government/guideline-service-digital.html), section 4.4 on data residency. It explains the requirement in the Directive on Service and Digital. The page says the Treasury Board is reviewing these instruments, so check the contract for current terms.
 - Government of Canada: [White Paper: Data Sovereignty and Public Cloud](https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/cloud-services/digital-sovereignty/gc-white-paper-data-sovereignty-public-cloud.html)
 
 This article reflects what was published at the date above.

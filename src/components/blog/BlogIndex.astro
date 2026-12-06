@@ -7,10 +7,10 @@ import { formatDate, isoDay, postPath, readingMinutes, type Post } from '../../l
 interface Props { posts: Post[] }
 const { posts } = Astro.props;
 ---
-<Base title="Blog" noindex={posts.length === 0} description="Plain-language articles from Heart Cadence Inc. on technology, customer experience and working with Government.">
+<Base title="Articles on technology and Government contracts" noindex={posts.length === 0} description="Plain-language articles from Heart Cadence Inc. on technology, customer experience and working with Government.">
   <PageHeader
     eyebrow="Blog"
-    title="Articles from Heart Cadence"
+    title="Articles on technology and Government contracts"
     intro="Plain-language articles on technology, customer experience and working with Government."
   />
 
