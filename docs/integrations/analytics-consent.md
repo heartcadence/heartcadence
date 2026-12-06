@@ -1,6 +1,6 @@
 # Analytics with consent (PostHog and Google Tag Manager)
 
-Switch: `PUBLIC_FEATURE_ANALYTICS=true` (build time). Off by default, and it stays off in Production until the owner approves the privacy wording and flips it. With it off, the built site is identical to the build without this feature.
+Switch: `PUBLIC_FEATURE_ANALYTICS=true` (build time). Off by default, and it stays off in Production until the owner flips it (the privacy wording is approved). With it off, the built site is identical to the build without this feature.
 The feature does nothing unless a vendor is also configured: `PUBLIC_POSTHOG_KEY` (starts with `phc_`) and/or `PUBLIC_GTM_ID` (`GTM-...`), optionally `PUBLIC_POSTHOG_HOST` (`https://us.i.posthog.com` default, or `https://eu.i.posthog.com`). Set them in Cloudflare Pages settings, never in the repository. Other PostHog hosts (a proxy) are refused until reviewed.
 
 ## Who sees what
