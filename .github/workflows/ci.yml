@@ -52,6 +52,64 @@ jobs:
       - run: npx astro check
         continue-on-error: true
 
+  tests:
+    name: Tests (booking, analytics)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Fails if a test script, a tests/ folder or a check script exists that no workflow runs.
+      - run: node scripts/check-ci-coverage.mjs
+      - run: npm run test:booking
+      - run: npm run test:analytics
+
+  flags-on:
+    name: Build with every feature switch on
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Dummy public values only. They are not real keys: the PostHog key and Tag Manager id below are made up, and the
+    # Turnstile site key is Cloudflare's published always-pass test key. Nothing here reaches a live service.
+    env:
+      PUBLIC_FEATURE_ANALYTICS: "true"
+      PUBLIC_FEATURE_BLOG: "true"
+      PUBLIC_FEATURE_BOOKING: "true"
+      PUBLIC_FEATURE_LANDING: "true"
+      PUBLIC_POSTHOG_KEY: phc_ciDummyKeyNotReal0123456789ab
+      PUBLIC_GTM_ID: GTM-CITEST1
+      PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Proves the build still works and the generated headers still match what the pages load, with the switches on.
+      - run: npm run build
+      # Fails if a switch is set but did not change the build (for example a junk key quietly turning a feature off).
+      - run: node scripts/check-flags-built.mjs
+      # Draft privacy wording still carries [CONFIRM] marks until Jason approves it. They are allowed here so a pull
+      # request into dev does not go red for a reason that only matters at launch. Every other check stays strict.
+      - run: node scripts/verify-build.mjs
+        env:
+          HCI_ALLOW_DRAFT_WORDING: "true"
+      # Launch gate, for changes going to main only. It builds as the Cloudflare production branch (which makes the
+      # booking wording guard fire) and runs verify-build with no draft allowance. It reports but does not block yet:
+      # remove continue-on-error when the switches are about to be turned on in Production.
+      - name: Launch gate (main only, report only)
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          CF_PAGES_BRANCH: main
+        run: |
+          npm run build
+          node scripts/verify-build.mjs
+
   secrets:
     name: Secrets scan (gitleaks)
     runs-on: ubuntu-latest
