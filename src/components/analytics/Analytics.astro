@@ -51,7 +51,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 
 <script>
   import { CONSENT_EVENT, readConsent, writeConsent, hasAnalyticsConsent, type ConsentState } from '../../lib/consent';
-  import { checkJurisdiction, privacySignal } from '../../lib/geo';
+  import { checkJurisdiction } from '../../lib/geo';
   import { setTrackSink } from '../../lib/track';
   import { stripClickIdsFromEvent } from '../../lib/strip-click-ids';
 
@@ -157,9 +157,8 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 
   (async () => {
     const existing = readConsent();
-    // A choice made by default (implied) does not outlast a privacy signal: the visitor is asked instead.
-    // A choice the visitor made by clicking stands.
-    if (existing && !(existing.implied && privacySignal())) {
+    // readConsent() already reads a default-on (implied) choice as no choice when a privacy signal is present.
+    if (existing) {
       applyConsent(existing);
       return;
     }

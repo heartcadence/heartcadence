@@ -8,6 +8,8 @@
 //  3. One request to /api/geo (same site, reads Cloudflare's own edge data; no third party sees the visitor).
 //  Any error, timeout or odd answer means restricted. A failed lookup is remembered for 10 minutes only.
 
+import { privacySignal } from './consent';
+
 const CACHE_KEY = 'hci_region_v1';
 const OK_TTL_MS = 24 * 60 * 60 * 1000;
 const FAIL_TTL_MS = 10 * 60 * 1000;
@@ -16,14 +18,6 @@ const TIMEOUT_MS = 2500;
 export interface Jurisdiction {
   restricted: boolean;
   source: 'signal' | 'cache' | 'lookup' | 'fail_safe';
-}
-
-// True when the browser sends Global Privacy Control or Do Not Track. Also used at startup, so a saved "on by default"
-// choice stops applying once a visitor's browser starts sending the signal.
-export function privacySignal(): boolean {
-  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; doNotTrack?: string | null };
-  const dnt = [nav.doNotTrack, (window as unknown as { doNotTrack?: string | null }).doNotTrack].some((v) => v === '1' || v === 'yes');
-  return nav.globalPrivacyControl === true || dnt;
 }
 
 export async function checkJurisdiction(): Promise<Jurisdiction> {
