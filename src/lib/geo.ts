@@ -15,14 +15,20 @@ const TIMEOUT_MS = 2500;
 
 export interface Jurisdiction {
   restricted: boolean;
-  source: 'gpc' | 'cache' | 'lookup' | 'fail_safe';
+  source: 'signal' | 'cache' | 'lookup' | 'fail_safe';
+}
+
+// True when the browser sends Global Privacy Control or Do Not Track. Also used at startup, so a saved "on by default"
+// choice stops applying once a visitor's browser starts sending the signal.
+export function privacySignal(): boolean {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; doNotTrack?: string | null };
+  const dnt = [nav.doNotTrack, (window as unknown as { doNotTrack?: string | null }).doNotTrack].some((v) => v === '1' || v === 'yes');
+  return nav.globalPrivacyControl === true || dnt;
 }
 
 export async function checkJurisdiction(): Promise<Jurisdiction> {
-  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; doNotTrack?: string | null };
-  const dnt = [nav.doNotTrack, (window as unknown as { doNotTrack?: string | null }).doNotTrack].some((v) => v === '1' || v === 'yes');
-  if (nav.globalPrivacyControl === true || dnt) {
-    return { restricted: true, source: 'gpc' };
+  if (privacySignal()) {
+    return { restricted: true, source: 'signal' };
   }
 
   try {

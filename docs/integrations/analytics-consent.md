@@ -49,3 +49,4 @@ Events already sent stay in PostHog; deletion is a manual request until a runboo
 - A local test server (`wrangler pages dev dist`) mocks `request.cf`, so real region detection still needs a preview check.
 - PostHog's `respect_dnt: true` also treats Global Privacy Control as Do Not Track and refuses capture even after `opt_in_capturing()`, so an Accept click would do nothing. Our own check is the single gate (GPC and Do Not Track are opt-in only), so it is set to false.
 - PostHog's `reset()` also clears its opt-out flag. On withdrawal call `reset()` first and `opt_out_capturing()` last.
+- A saved choice made by default (implied) is checked against Global Privacy Control and Do Not Track at every page load, not only the first: with a signal present the visitor is asked again. A choice made by clicking Accept stands.
