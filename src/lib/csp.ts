@@ -69,13 +69,15 @@ export function applyCsp(headersText: string, features: HeaderSources[], env: En
   lines[hits[0]] = `${indent}Content-Security-Policy: ${buildCsp(features.map((f) => f.sources(env)))}`;
 
   // Paths with their own policy: a block that first removes the site-wide one, then sets its own.
-  const own = features.flatMap((f) => f.paths?.(env) ?? []);
+  // (A browser enforces every CSP it receives, so without the removal line the two policies would combine.)
+  const own = features.flatMap((f) => (f.paths?.(env) ?? []).map((p) => ({ ...p, id: f.id })));
   if (own.length > 0) {
-    const seen = new Set<string>();
+    const owner = new Map<string, string>(); // path -> feature id, so a clash names both features
     while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
     for (const p of own) {
-      if (seen.has(p.path)) throw new Error(`headers: two features set a policy for "${p.path}"; one policy per path`);
-      seen.add(p.path);
+      const other = owner.get(p.path);
+      if (other) throw new Error(`headers: "${other}" and "${p.id}" both set a policy for "${p.path}"; one policy per path`);
+      owner.set(p.path, p.id);
       lines.push('', p.path, '  ! Content-Security-Policy', `  Content-Security-Policy: ${buildCsp([...features.map((f) => f.sources(env)), p.sources])}`);
     }
     lines.push('');
