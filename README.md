@@ -17,7 +17,7 @@ Then open http://localhost:4321.
 
 Copy `.env.example` to `.env` and fill in:
 
-- `PUBLIC_BOOKING_URL`: the booking page link from your Google Calendar appointment schedule. Until it is set, the Book a call page asks visitors to email instead.
+- `PUBLIC_BOOKING_URL`: the booking page link from your Google Calendar appointment schedule. Until it is set, the Book a call page uses the default appointment link in `src/site.ts`.
 
 Company facts (email, PBN, location) live in `src/site.ts`. Change them there, not on each page.
 

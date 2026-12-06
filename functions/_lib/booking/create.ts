@@ -17,6 +17,7 @@ import { bookingId } from './eventId.ts';
 import { confirmationEmail, eventDescription, eventSummary, ownerNoticeEmail } from './emails.ts';
 import { sendPlainEmail } from './gmail.ts';
 import { createEvent, findEvent, getBusy, GoogleError } from './google.ts';
+import { getHost, HostConfigError, type Host } from './hosts.ts';
 import { clean, isJson, json, sameOrigin, sha256Hex, type Ctx, type D1Like, type Env } from './http.ts';
 import { isOfferedStart, overlapsBusy } from './time.ts';
 import { verifyTurnstile } from './turnstile.ts';
@@ -33,12 +34,12 @@ const confirmedReply = (c: Confirmed, extra: Record<string, unknown>) =>
 type MailInput = Parameters<typeof confirmationEmail>[0];
 
 // Emails. A failure is recorded and does not undo the booking. Returns whether the visitor's email went.
-async function sendEmails(env: Env, db: D1Like, mail: MailInput, waitUntil?: (p: Promise<unknown>) => void): Promise<boolean> {
+async function sendEmails(env: Env, host: Host, db: D1Like, mail: MailInput, waitUntil?: (p: Promise<unknown>) => void): Promise<boolean> {
   const visitor = confirmationEmail(mail);
   const owner = ownerNoticeEmail(mail);
   const [toVisitor, toOwner] = await Promise.allSettled([
     sendPlainEmail(env, { to: mail.email, subject: visitor.subject, text: visitor.text, replyTo: env.GMAIL_SENDER }),
-    sendPlainEmail(env, { to: env.BOOKING_NOTIFY_TO || env.NOTIFY_TO || env.GMAIL_SENDER || '', subject: owner.subject, text: owner.text, replyTo: `${mail.name.replace(/[<>",]/g, ' ')} <${mail.email}>` }),
+    sendPlainEmail(env, { to: host.notifyTo, subject: owner.subject, text: owner.text, replyTo: `${mail.name.replace(/[<>",]/g, ' ')} <${mail.email}>` }),
   ]);
   const emailed = toVisitor.status === 'fulfilled' ? 1 : 0;
   const problems = [toVisitor, toOwner].flatMap((r, n) => (r.status === 'rejected' ? [`${n === 0 ? 'visitor' : 'owner'}: ${clean((r.reason as Error)?.message, 120)}`] : []));
@@ -73,6 +74,14 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   const db = env.BOOKING_DB;
   if (!db) return json(503, { ok: false, error: 'not_set_up' });
 
+  let host: Host;
+  try {
+    host = getHost(env);
+  } catch (e) {
+    console.error('booking:', e instanceof Error ? e.message : 'host settings');
+    return json(503, { ok: false, error: e instanceof HostConfigError ? e.code : 'not_set_up' });
+  }
+
   const id = await bookingId(input.emailNorm, input.slotIso);
   const existing = await getBooking(db, id);
 
@@ -89,14 +98,14 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   // Function may have stopped before the confirmed mark. Ask Google first: if the event is there, the booking is real.
   // This must come before the calendar check, which would see our own event as a clash. Also turns a double click into a success.
   if (existing && existing.status !== 'cancelled') {
-    const found = await findEvent(env, id);
+    const found = await findEvent(env, host, id);
     if (found) {
       // Only the request that flips the row sends the emails. If the mark itself fails, send anyway (a repeat beats silence).
       const changed = await markConfirmed(db, id, new Date().toISOString(), found.meetUrl).catch(() => {
         console.error('booking: event exists but the confirmed mark failed');
         return true;
       });
-      const emailed = existing.emailed === 1 ? true : changed ? await sendEmails(env, db, { ...emailInput, meetUrl: found.meetUrl }, waitUntil) : false;
+      const emailed = existing.emailed === 1 ? true : changed ? await sendEmails(env, host, db, { ...emailInput, meetUrl: found.meetUrl }, waitUntil) : false;
       return confirmedReply({ startIso: input.slotIso, endIso, meetUrl: found.meetUrl, reference: id }, { replay: true, emailed });
     }
   }
@@ -115,14 +124,14 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   if (ipHash && (await countByIp(db, ipHash, new Date(now - 3_600_000).toISOString())) >= BOOKING.maxPerIpPerHour) {
     return json(429, { ok: false, error: 'rate_limited' });
   }
-  if ((await countByEmail(db, input.emailNorm, new Date(now - 86_400_000).toISOString(), id)) >= BOOKING.maxPerEmailPerDay) {
+  if ((await countByEmail(db, input.emailNorm, new Date(now - 86_400_000).toISOString(), id, staleIso)) >= BOOKING.maxPerEmailPerDay) {
     return json(429, { ok: false, error: 'daily_limit' });
   }
 
   // Live calendar check for exactly this slot.
   const bufferMs = BOOKING.bufferMinutes * 60_000;
   try {
-    const busy = await getBusy(env, input.slotMs - bufferMs, endMs + bufferMs, 0);
+    const busy = await getBusy(env, host, input.slotMs - bufferMs, endMs + bufferMs, 0);
     if (overlapsBusy(input.slotMs, endMs, busy, bufferMs)) return json(409, { ok: false, error: 'slot_unavailable' });
   } catch (e) {
     console.error('booking: calendar check failed:', e instanceof GoogleError ? e.reason : 'error');
@@ -134,7 +143,7 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   const outcome = await claim(
     db,
     {
-      id, nowIso, startIso: input.slotIso, endIso, name: input.name, email: input.email, emailNorm: input.emailNorm, company: input.company,
+      id, hostId: host.id, nowIso, startIso: input.slotIso, endIso, name: input.name, email: input.email, emailNorm: input.emailNorm, company: input.company,
       answersJson: JSON.stringify(input.answers), ipHash, userAgent: clean(request.headers.get('User-Agent'), 300),
     },
     existing,
@@ -151,7 +160,7 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
 
   let meetUrl: string | null;
   try {
-    const created = await createEvent(env, {
+    const created = await createEvent(env, host, {
       id,
       summary: eventSummary(emailInput),
       description: eventDescription(emailInput),
@@ -182,7 +191,7 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   // Someone else (an overlapping retry that found our event) already confirmed it and sends the emails.
   if (!changed) return confirmedReply({ startIso: input.slotIso, endIso, meetUrl, reference: id }, { replay: true, emailed: false });
 
-  const emailed = await sendEmails(env, db, { ...emailInput, meetUrl }, waitUntil);
+  const emailed = await sendEmails(env, host, db, { ...emailInput, meetUrl }, waitUntil);
 
   // Retention runs after the reply, so it never slows a booking.
   const tidy = cleanUp(db, Date.now()).catch(() => undefined);

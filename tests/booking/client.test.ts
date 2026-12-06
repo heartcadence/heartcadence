@@ -15,10 +15,11 @@ test('booking_confirmed passes track() with plain properties only, and does noth
 });
 
 test('the placeholder guard fails a production build with the switch on, and only that', () => {
-  assert.throws(() => assertBookingCopyReady(true, bookingQuestionsAreFinal(), 'main'), /placeholders/);
+  assert.throws(() => assertBookingCopyReady(true, bookingQuestionsAreFinal(), 'main'), /unapproved/);
   assert.doesNotThrow(() => assertBookingCopyReady(true, false, 'dev'), 'preview builds are not blocked');
   assert.doesNotThrow(() => assertBookingCopyReady(false, false, 'main'), 'switch off is never blocked');
   assert.doesNotThrow(() => assertBookingCopyReady(true, false, undefined), 'local builds are not blocked');
+  assert.throws(() => assertBookingCopyReady(true, true, 'main', false), /privacy paragraph/, 'unapproved privacy wording also blocks Production');
 });
 
 test('Turnstile hosts are added to the CSP only when the switch is on and a site key is set', () => {

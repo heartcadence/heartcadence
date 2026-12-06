@@ -36,10 +36,16 @@ export async function activeStarts(db: D1Like, fromIso: string, toIso: string, s
 export const expireStale = (db: D1Like, nowIso: string, staleBeforeIso: string) =>
   db.prepare(`UPDATE bookings SET status = 'failed', updated_at = ? WHERE status = 'pending' AND created_at < ?`).bind(nowIso, staleBeforeIso).run();
 
-export async function countByEmail(db: D1Like, emailNorm: string, sinceIso: string, exceptId: string): Promise<number> {
+// Per-email limit: only bookings that stand (confirmed, or pending and not yet stale) count. Failed and cancelled rows do not,
+// so earlier failures cannot lock a real visitor out. The per-IP limit below still counts everything: failures cost Google and Turnstile calls too.
+export async function countByEmail(db: D1Like, emailNorm: string, sinceIso: string, exceptId: string, staleBeforeIso: string): Promise<number> {
   const row = await db
-    .prepare('SELECT COUNT(*) AS n FROM bookings WHERE email_norm = ? AND created_at >= ? AND id <> ?')
-    .bind(emailNorm, sinceIso, exceptId)
+    .prepare(
+      `SELECT COUNT(*) AS n FROM bookings
+       WHERE email_norm = ? AND created_at >= ? AND id <> ?
+         AND (status = 'confirmed' OR (status = 'pending' AND created_at >= ?))`,
+    )
+    .bind(emailNorm, sinceIso, exceptId, staleBeforeIso)
     .first<{ n: number }>();
   return row?.n ?? 0;
 }
@@ -51,6 +57,7 @@ export async function countByIp(db: D1Like, ipHash: string, sinceIso: string): P
 
 export interface ClaimInput {
   id: string;
+  hostId: string;
   nowIso: string;
   startIso: string;
   endIso: string;
@@ -76,10 +83,10 @@ export async function claim(db: D1Like, c: ClaimInput, existing: BookingRow | nu
         res = await db
         .prepare(
           `UPDATE bookings SET status = 'pending', created_at = ?, updated_at = ?, name = ?, email = ?, company = ?, answers_json = ?,
-             ip_hash = ?, user_agent = ?, emailed = 0, email_error = NULL, meet_url = NULL
+             ip_hash = ?, user_agent = ?, emailed = 0, email_error = NULL, meet_url = NULL, host_id = ?
            WHERE id = ? AND status IN ('failed','cancelled')`,
         )
-        .bind(c.nowIso, c.nowIso, c.name, c.email, c.company, c.answersJson, c.ipHash, c.userAgent, c.id)
+        .bind(c.nowIso, c.nowIso, c.name, c.email, c.company, c.answersJson, c.ipHash, c.userAgent, c.hostId, c.id)
         .run();
       } catch (e) {
         if (/UNIQUE|constraint/i.test(String((e as Error)?.message))) return 'slot_taken';
@@ -89,10 +96,10 @@ export async function claim(db: D1Like, c: ClaimInput, existing: BookingRow | nu
     }
     await db
       .prepare(
-        `INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm, company, answers_json, promo_ack, ip_hash, user_agent)
-         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 1, ?, ?)`,
+        `INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm, company, answers_json, promo_ack, ip_hash, user_agent, host_id)
+         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
       )
-      .bind(c.id, c.nowIso, c.nowIso, c.startIso, c.endIso, c.name, c.email, c.emailNorm, c.company, c.answersJson, c.ipHash, c.userAgent)
+      .bind(c.id, c.nowIso, c.nowIso, c.startIso, c.endIso, c.name, c.email, c.emailNorm, c.company, c.answersJson, c.ipHash, c.userAgent, c.hostId)
       .run();
     return 'claimed';
   } catch (e) {
@@ -119,11 +126,23 @@ export const markFailed = (db: D1Like, id: string, nowIso: string) =>
 export const markEmailed = (db: D1Like, id: string, emailed: number, error: string | null) =>
   db.prepare('UPDATE bookings SET emailed = ?, email_error = ? WHERE id = ?').bind(emailed, error, id).run();
 
-// Retention: rows go once the call is long past, and the coded IP goes much sooner. Run after each booking.
+// Retention: rows go once the call is long past, and the coded IP goes much sooner. Runs after each booking and (throttled) when
+// slots are read. migrations/booking/retention.sql holds the same rules as the monthly manual backstop; a test keeps them equal.
 export async function cleanUp(db: D1Like, nowMs: number): Promise<void> {
   const cutoff = new Date(nowMs);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - BOOKING.retentionMonths);
   const ipCutoff = new Date(nowMs - BOOKING.ipRetentionDays * 86_400_000).toISOString();
   await db.prepare('DELETE FROM bookings WHERE start_utc < ?').bind(cutoff.toISOString()).run();
   await db.prepare('UPDATE bookings SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < ?').bind(ipCutoff).run();
+}
+
+// Traffic-driven backstop: tidy at most once every six hours per running instance. Cheap, and errors never reach the visitor.
+const TIDY_EVERY_MS = 6 * 3_600_000;
+let lastTidy = 0;
+export const resetTidyThrottle = () => { lastTidy = 0; };
+export function maybeCleanUp(db: D1Like, nowMs: number, waitUntil?: (p: Promise<unknown>) => void): void {
+  if (nowMs - lastTidy < TIDY_EVERY_MS) return;
+  lastTidy = nowMs;
+  const job = cleanUp(db, nowMs).catch(() => undefined);
+  if (waitUntil) waitUntil(job);
 }

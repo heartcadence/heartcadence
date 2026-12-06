@@ -1,6 +1,8 @@
 -- Bookings (feature B5). D1 databases: hci-bookings (production), hci-bookings-dev (preview). Binding name: BOOKING_DB.
 -- Additive only: this file creates new things and never changes or drops existing ones.
--- Apply to each database with the Wrangler d1 migrations commands (see docs/integrations/booking.md).
+-- Apply to each database, then 0002_host.sql, with: wrangler d1 execute <database> --remote --file migrations/booking/0001_init.sql
+-- (or paste the file into the D1 dashboard console). Every statement here is IF NOT EXISTS, so running it twice is safe.
+-- This project keeps no Wrangler config file in its root, so `wrangler d1 migrations apply` (which reads its folder from one) is not used.
 CREATE TABLE IF NOT EXISTS bookings (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,

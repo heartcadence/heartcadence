@@ -6,7 +6,10 @@ import { getPlatformProxy } from 'wrangler';
 import { clearGoogleCaches } from '../../functions/_lib/booking/google.ts';
 import type { Env } from '../../functions/_lib/booking/http.ts';
 
-export const SCHEMA = readFileSync(new URL('../../migrations/booking/0001_init.sql', import.meta.url), 'utf8');
+const read = (f: string) => readFileSync(new URL(`../../migrations/booking/${f}`, import.meta.url), 'utf8');
+// The real migrations, in order, so the tests run on exactly the schema that ships.
+export const SCHEMA = read('0001_init.sql') + '\n' + read('0002_host.sql');
+export const RETENTION_SQL = read('retention.sql');
 
 export async function makeDb() {
   const proxy = await getPlatformProxy<{ BOOKING_DB: any }>({ configPath: new URL('./wrangler.jsonc', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), persist: false });
@@ -40,6 +43,11 @@ export interface FakeWorld {
   failAfterCreate: boolean;
   failGmail: boolean;
   failFreeBusy: boolean;
+  /** Extra busy blocks on one named calendar, and calendars Google refuses to read. */
+  busyByCalendar: Record<string, { start: string; end: string }[]>;
+  unreadable: string[];
+  /** The calendar ids of the latest free/busy request. */
+  freeBusyIds: string[];
   tokenFails: boolean;
   insertDelayMs: number;
   /** Swapped in by a test to see what the visitor was sent. */
@@ -53,7 +61,7 @@ export function fakeWorld(now?: number): FakeWorld {
   const realNow = Date.now;
   if (now !== undefined) Date.now = () => now;
   const w: FakeWorld = {
-    busy: [], events: new Map(), sent: [], calls: [], turnstile: 'pass', failCalendarInsert: false, failAfterCreate: false, failGmail: false, failFreeBusy: false, tokenFails: false, insertDelayMs: 0,
+    busy: [], events: new Map(), sent: [], calls: [], turnstile: 'pass', failCalendarInsert: false, failAfterCreate: false, failGmail: false, failFreeBusy: false, busyByCalendar: {}, unreadable: [], freeBusyIds: [], tokenFails: false, insertDelayMs: 0,
     restore: () => { globalThis.fetch = realFetch; Date.now = realNow; },
   };
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -70,10 +78,13 @@ export function fakeWorld(now?: number): FakeWorld {
     }
     if (url.pathname.endsWith('/freeBusy')) {
       if (w.failFreeBusy) return reply(500, { error: { errors: [{ reason: 'backendError' }] } });
-      const id = JSON.parse(init.body).items[0].id;
+      const ids: string[] = JSON.parse(init.body).items.map((i: any) => i.id);
+      w.freeBusyIds = ids;
       // Like the real calendar: every event that is not cancelled is busy time.
       const fromEvents = [...w.events.values()].filter((e) => e.status !== 'cancelled').map((e) => ({ start: e.body.start.dateTime, end: e.body.end.dateTime }));
-      return reply(200, { calendars: { [id]: { busy: [...w.busy, ...fromEvents] } } });
+      const calendars: Record<string, unknown> = {};
+      for (const id of ids) calendars[id] = w.unreadable.includes(id) ? { errors: [{ reason: 'notFound' }] } : { busy: [...w.busy, ...(w.busyByCalendar[id] ?? []), ...fromEvents] };
+      return reply(200, { calendars });
     }
     if (url.host === 'www.googleapis.com' && url.pathname.includes('/events')) {
       const parts = url.pathname.split('/events');
