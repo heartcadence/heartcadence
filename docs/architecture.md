@@ -7,7 +7,7 @@ A static site with a few small server functions. Pages are built once and served
 | --- | --- | --- |
 | Pages, blog, landing pages | Static files built by Astro | Nothing at run time |
 | Scorecard (`POST /api/scorecard`) | Pages Function | D1 `DB` (`submissions`), Gmail API |
-| Booking (`GET /api/booking/slots`, `POST /api/booking/create`) | Pages Function, `functions/_lib/booking/` | D1 `BOOKING_DB` (`bookings`), Google Calendar, Gmail, Turnstile |
+| Booking (`GET /api/booking/slots`, `POST /api/booking/create`) | Pages Function, `functions/_lib/booking/` | D1 `BOOKING_DB` (its own `bookings` table, inside the scorecard database), Google Calendar, Gmail, Turnstile |
 | Region check (`GET /api/geo`) | Pages Function | Cloudflare's own request data only |
 | Analytics | Browser script, loaded only after consent | PostHog; Google Tag Manager if configured |
 | Monthly visitor report | Separate Worker in `workers/web-stats/` | Cloudflare Web Analytics, its own D1 database |
