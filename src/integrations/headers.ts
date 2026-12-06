@@ -12,7 +12,6 @@ import type { AstroIntegration } from 'astro';
 import { applyCsp, type HeaderSources } from '../lib/csp';
 import * as registry from '../headers';
 
-
 export function headersIntegration(): AstroIntegration {
   let root = process.cwd();
   return {

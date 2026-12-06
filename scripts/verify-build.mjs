@@ -4,6 +4,7 @@
 // Exit code 0 = every check passed. Any other = at least one failed, listed below.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const dist = process.argv[2] ?? 'dist';
 const MIN_PAGES = 24; // pages in the build on 2026-12-05; raise it when pages are added
@@ -126,6 +127,76 @@ const allowDraftWording = process.env.HCI_ALLOW_DRAFT_WORDING === 'true';
   if (!posthog && /posthog\.com/.test(siteCsp)) fail('The CSP allows PostHog but no page loads it.');
   if (gtm && !/googletagmanager\.com/.test(siteCsp)) fail('Pages load Google Tag Manager but the CSP has no Tag Manager host.');
   if (!gtm && /googletagmanager\.com/.test(siteCsp)) fail('The CSP allows Google Tag Manager but no page loads it.');
+}
+
+// 4c. Performance budget. Sizes are gzip level 9 (Cloudflare serves Brotli, which is smaller, so these are
+// conservative). Limits sit just above the larger of the flags-off and flags-on builds measured on 2026-12-06,
+// so a real regression fails while ordinary content edits pass. Raise a limit only on purpose, in review.
+{
+  const gz = (file) => gzipSync(readFileSync(file), { level: 9 }).length;
+  const KB = 1024;
+  const HTML_LIMIT = 8 * KB; // largest page 7.6 KB (services, flags on)
+  const HTML_EXCEPTIONS = {
+    'technology-providers/index.html': 23 * KB, // 21.7 KB: one long page of provider listings (agreed exception)
+  };
+  const BLOG_LIMIT = 16 * KB; // blog pages, agreed exception: the index lists every post (about 0.11 KB each, 7.1 KB at 16 posts)
+  const CSS_LIMIT = 6.5 * KB; // site stylesheet 5.7 KB (flags on)
+  const JS_LIMIT = 6 * KB; // largest regular script 4.9 KB (scorecard page script)
+  const INLINE_JS_LIMIT = 2000; // characters of inline script per page; 1708 today (theme and menu scripts)
+  const STYLESHEETS_PER_PAGE = 2; // 1 everywhere, 2 on scorecard pages
+  // Big libraries loaded only on demand. Found by content, not file name (bundler names change). Each must appear
+  // at most once, and exactly once when its feature is in this build, so a rename or a second copy fails loudly.
+  // The PostHog code is bundled whenever the analytics component is (even a Tag Manager-only build), so its
+  // presence follows the component's config on the pages, not whether a PostHog key was set.
+  const hasAnalytics = html.some((f) => readFileSync(f, 'utf8').includes('id="hci-analytics-config"'));
+  const LIBRARIES = [
+    { name: 'PDF library (scorecard "download PDF")', test: (t) => t.includes('PDFDocument'), limit: 190 * KB, expected: html.some((f) => rel(f).startsWith('scorecards/')) },
+    { name: 'PostHog library (loaded only after consent)', test: (t) => /posthog/i.test(t), limit: 130 * KB, expected: hasAnalytics },
+  ];
+  for (const file of html) {
+    const r = rel(file);
+    const limit = HTML_EXCEPTIONS[r] ?? (r.startsWith('blog/') ? BLOG_LIMIT : HTML_LIMIT);
+    if (gz(file) > limit) fail(`${r} is ${gz(file)} bytes compressed (limit ${limit}).`);
+  }
+  const big = files.filter((f) => /\.(js|css)$/.test(f) && gz(f) > (f.endsWith('.css') ? CSS_LIMIT : JS_LIMIT));
+  for (const lib of LIBRARIES) {
+    const found = big.filter((f) => f.endsWith('.js') && lib.test(readFileSync(f, 'utf8')));
+    if (found.length > 1 || found.length !== (lib.expected ? 1 : 0)) fail(`${lib.name}: expected ${lib.expected ? 1 : 0} file, found ${found.length}.`);
+    for (const f of found) if (gz(f) > lib.limit) fail(`${rel(f)} (${lib.name}) is ${gz(f)} bytes compressed (limit ${lib.limit}).`);
+    for (const f of found) big.splice(big.indexOf(f), 1);
+  }
+  for (const f of big) fail(`${rel(f)} is ${gz(f)} bytes compressed (limit ${f.endsWith('.css') ? CSS_LIMIT : JS_LIMIT}).`);
+
+  // Scripts and stylesheets per page. Which script files a page may load follows from what the build put on it,
+  // not from settings: the scorecard script on scorecard pages, and each feature's script where that feature is.
+  for (const file of html) {
+    const r = rel(file);
+    const text = readFileSync(file, 'utf8');
+    const allowed = [
+      r.startsWith('scorecards/') && '_slug_.astro',
+      text.includes('id="hci-analytics-config"') && 'Analytics.astro',
+      r === 'book-a-call/index.html' && 'BookingFlow.astro',
+      r.startsWith('lp/') && 'LandingPage.astro',
+    ].filter(Boolean);
+    let inline = 0;
+    for (const [, attrs, body] of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      const src = (attrs.match(/\ssrc="([^"]+)"/) ?? [])[1];
+      if (!src) { if (!/application\/(ld\+)?json/.test(attrs)) inline += body.length; continue; }
+      if (!/async|defer|type="module"/.test(attrs)) fail(`${r} loads ${src} without async, defer or module, which blocks the page from showing.`);
+      if (!src.startsWith('/_astro/') || !allowed.some((a) => src.startsWith(`/_astro/${a}`))) fail(`${r} loads a script it should not: ${src}.`);
+    }
+    if (inline > INLINE_JS_LIMIT) fail(`${r} has ${inline} characters of inline script (limit ${INLINE_JS_LIMIT}).`);
+    const sheets = (text.match(/<link[^>]*rel="stylesheet"[^>]*>/g) ?? []).length;
+    if (sheets > STYLESHEETS_PER_PAGE) fail(`${r} links ${sheets} stylesheets (limit ${STYLESHEETS_PER_PAGE}).`);
+    // Nothing from another site may load with the page: consent-gated tools are added later by script, never in HTML.
+    // (This cannot see what those scripts do after consent; browser tests would.)
+    for (const [, tag, attrs] of text.matchAll(/<(script|img|iframe|link|source|video|audio|embed|object)\b([^>]*)>/g)) {
+      const url = (attrs.match(/\s(?:src|href|data|srcset)="(https?:\/\/[^"\s]+)/) ?? [])[1];
+      if (!url || /^https:\/\/(www\.)?heartcadence\.com\//.test(url)) continue;
+      if (tag === 'link' && !/rel="(stylesheet|preload|modulepreload|preconnect|dns-prefetch|prefetch|icon)"/.test(attrs)) continue;
+      fail(`${r} loads ${url} from another site with the page.`);
+    }
+  }
 }
 
 // 5. Nothing secret-shaped was copied into the build.
