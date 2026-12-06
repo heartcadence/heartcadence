@@ -22,7 +22,7 @@ const tools = [cfg.posthog ? 'PostHog (site analytics)' : null, cfg.gtmId ? 'Goo
       We use {tools.join(' and ')} to see which pages are visited, how visitors reach the site and how it performs, so that we can improve it.
       This uses an anonymous identifier kept in your browser's local storage. The analytics tool receives your IP address and works out an approximate location from it [CONFIRM: whether the discard-IP setting is on; if it is, say that the address is not kept]. We do not record your screen or your sessions, and we do not
       put names, email addresses or anything you type into the analytics.
-      {cfg.posthog && ' The analytics tool records the address of each page you visit. We remove advertising click identifiers, such as gclid and fbclid, from that address before it is recorded.'}
+      {cfg.posthog && ' The analytics tool records the address of each page you visit. We remove advertising click identifiers, such as gclid and fbclid, before that information is sent.'}
     </p>
     <p>
       The analytics providers are based outside Canada and may store data in the United States or the European Union

@@ -1,4 +1,4 @@
-// Removes advertiser click ids from the addresses that the analytics tool records.
+// Removes advertiser click ids from what the analytics tool sends: from addresses, and from the properties it copies them into.
 // A click id (gclid, fbclid and similar) identifies one ad click. The analytics tool's automatic page view records the
 // full address, so without this the value would be stored. Campaign fields (utm_*) are kept: they name a campaign, not a person.
 // Plain code with no browser or page dependencies, so it can be tested on its own (tests/analytics).
@@ -31,27 +31,36 @@ export function stripClickIds(value: string): string {
   }
 }
 
-type Bag = Record<string, unknown>;
+// The analytics tool also copies each click id into properties of its own ("gclid", "$session_entry_gclid", "$initial_gclid").
+// Those are dropped by name, whatever prefix the tool puts in front.
+const isClickIdKey = (key: string): boolean => names.has(key.toLowerCase().replace(/^\$/, '').replace(/^(?:initial_|session_entry_)/, ''));
 
-function cleanBag(bag: unknown): unknown {
-  if (!bag || typeof bag !== 'object') return bag;
+// Cleans a value of any shape (text, list or nested object). Returns the same value when nothing needed to change.
+function clean(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') return stripClickIds(value);
+  if (depth > 6 || !value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    const next = value.map((item) => clean(item, depth + 1));
+    return next.some((item, index) => item !== value[index]) ? next : value;
+  }
   let changed = false;
-  const out: Bag = {};
-  for (const [key, value] of Object.entries(bag as Bag)) {
-    const next = typeof value === 'string' ? stripClickIds(value) : value;
-    if (next !== value) changed = true;
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (isClickIdKey(key)) { changed = true; continue; }
+    const next = clean(item, depth + 1);
+    if (next !== item) changed = true;
     out[key] = next;
   }
-  return changed ? out : bag;
+  return changed ? out : value;
 }
 
 // Hook for the analytics tool's before_send setting: cleans every event's properties and the person properties it sets.
 // An event with no click id comes back as the same object.
 export function stripClickIdsFromEvent<T extends { properties?: unknown; $set?: unknown; $set_once?: unknown } | null>(event: T): T {
   if (!event) return event;
-  const properties = cleanBag(event.properties);
-  const set = cleanBag(event.$set);
-  const setOnce = cleanBag(event.$set_once);
+  const properties = clean(event.properties);
+  const set = clean(event.$set);
+  const setOnce = clean(event.$set_once);
   if (properties === event.properties && set === event.$set && setOnce === event.$set_once) return event;
   return { ...event, properties, $set: set, $set_once: setOnce } as T;
 }

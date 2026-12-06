@@ -48,3 +48,22 @@ test('event hook cleans properties and person properties, and returns clean even
   assert.equal(stripClickIdsFromEvent(clean), clean);
   assert.equal(stripClickIdsFromEvent(null), null);
 });
+
+test('drops click ids the tool copies into properties of its own, at any depth, and keeps campaign fields', () => {
+  const event = {
+    event: '$pageview',
+    properties: {
+      utm_source: 'google', gclid: 'SECRETCLICK123', fbclid: null, $session_entry_gclid: 'SECRETCLICK123', $session_entry_utm_source: 'google',
+      nested: { $initial_fbclid: 'FBSECRET', keep: 'yes', list: ['https://heartcadence.com/?gclid=SECRETCLICK123'] },
+    },
+    $set_once: { $initial_gclid: 'SECRETCLICK123', $initial_utm_source: 'google' },
+  };
+  const out = stripClickIdsFromEvent(event);
+  const json = JSON.stringify(out);
+  assert.equal(/SECRETCLICK|FBSECRET/.test(json), false);
+  assert.equal((out as typeof event).properties.utm_source, 'google');
+  assert.equal((out as typeof event).properties.$session_entry_utm_source, 'google');
+  assert.equal((out as typeof event).properties.nested.keep, 'yes');
+  assert.equal((out as typeof event).$set_once.$initial_utm_source, 'google');
+  assert.equal('gclid' in (out as typeof event).properties, false);
+});
