@@ -11,7 +11,7 @@ One set of rules for everyone who writes or changes a post or an ad page: people
 2. Start from a template: `docs/templates/blog-post.md` or `docs/templates/landing-page.md`. Replace every `Placeholder`.
 3. A post starts with `draft: true`. Change it to `false` only after the owner has approved the wording. A landing page has no draft switch: **a landing file is a page the moment it is merged** (still hidden from search, and still behind the `PUBLIC_FEATURE_LANDING` switch). Get approval first.
 4. Run the checks (below), then open a pull request into `dev`: `gh pr create --base dev --body-file .github/PULL_REQUEST_TEMPLATE/content.md` after filling the checklist in a copy of that file (or choose `dev` as the base in GitHub and add `?template=content.md` to the address). Fill in the checklist.
-5. The maintainer reviews and merges. Every push to any branch is a Cloudflare build (500 a month on the free plan): make all edits first, then push once.
+5. The maintainer reviews and merges. A push that changes the site is a Cloudflare build (500 a month on the free plan): make all edits first, then push once.
 6. **Remove or retire:** to take a post off the site set `draft: true` (the page disappears, the file stays). To delete the file is the same for visitors and loses the history of the text, so prefer draft. Either way the old address becomes a 404; if the page had links or traffic, ask the maintainer for a redirect. `[CONFIRM]` redirects are not set up in this repository yet.
 
 ## Voice (every word, every field)

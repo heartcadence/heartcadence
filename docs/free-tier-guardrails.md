@@ -5,7 +5,7 @@ Figures were read from vendor pages on 2026-12-04. A single sourced claim is unv
 
 | Service | Free limit | What happens at the limit | Source date |
 | --- | --- | --- | --- |
-| Cloudflare Pages builds | 500 a month, one at a time, 20 minute timeout. Every push to any branch is a build | Builds stop until next month | 2026-11-28 |
+| Cloudflare Pages builds | 500 a month, one at a time, 20 minute timeout. Every push to any branch is a build, unless it changes only `docs/`, `.github/`, `tests/` or `README.md`, or its title starts with `[CF-Pages-Skip]` | Builds stop until next month | 2026-11-28 |
 | Pages Functions and Workers requests | 100,000 a day, shared across the account | To confirm | 2026-12-03 |
 | Workers CPU time | 10 ms per invocation | The request fails | 2026-12-03 |
 | D1 database | 5 million rows read and 100,000 rows written a day, 5 GB total, 10 databases | Queries fail until 00:00 UTC | 2026-10-30 |
