@@ -1,0 +1,42 @@
+# Checks written content (blog posts and ad landing pages), including drafts, on every pull request
+# into dev or main and on every push to those branches. A pull request that fails this check should not be merged.
+# Standard GitHub-hosted runners are free for a public repository and do not use the 500 Cloudflare builds a month.
+# It runs on every change, not only content changes, on purpose: a check that is skipped by a path filter
+# never reports, and a required check that never reports blocks the pull request.
+# Actions are pinned to a full commit id (the comment names the release), as in ci.yml.
+name: Content checks
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    name: Content checks (voice, SEO, landing rules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Reads the Markdown files directly, drafts included (the built-page check never sees a draft).
+      - run: node scripts/check-content-source.mjs
+      # Build with the blog and landing switches on so every published page exists, then check the built pages.
+      # The switches are set for this build only; the live site is not touched.
+      - run: npm run build
+        env:
+          PUBLIC_FEATURE_BLOG: "true"
+          PUBLIC_FEATURE_LANDING: "true"
+      - run: node scripts/check-content.mjs

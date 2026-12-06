@@ -47,3 +47,5 @@ Static pages only. No function calls, no new host in the Content Security Policy
 
 ## Unwind
 Set `PUBLIC_FEATURE_LANDING` to anything other than `true` and rebuild: every `/lp/` page disappears. To remove the code, revert the pull request. The content files and the schema from the content-collections change stay.
+
+A copy-and-fill template is in `docs/templates/landing-page.md`. The rules for writing a page are in `docs/content-rules.md`.
