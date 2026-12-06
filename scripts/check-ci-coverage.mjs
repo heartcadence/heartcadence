@@ -3,7 +3,9 @@
 // Rules, all read from the files themselves:
 //   1. every package.json script named "test" or "test:*" is run by a workflow as "npm run <name>" (or "npm test");
 //   2. every folder under tests/ that holds *.test.* files is covered by one of those test scripts;
-//   3. every scripts/check-*.mjs and scripts/verify-build.mjs is run by a workflow.
+//   3. every scripts/check-*.mjs and scripts/verify-build.mjs is run by a workflow;
+//   4. every PUBLIC_FEATURE_<NAME> switch used under src/ or functions/ is set to "true" in the CI flags-on job,
+//      so a new switch cannot be left off by mistake.
 // Usage: node scripts/check-ci-coverage.mjs   (exit 1 with a list when something is not run)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,9 +45,18 @@ for (const file of readdirSync('scripts')) {
   if (!workflowCode.includes(`scripts/${file}`)) problems.push(`scripts/${file} is not run by any workflow.`);
 }
 
+const walk = (dir) => (existsSync(dir) ? readdirSync(dir).flatMap((n) => { const f = join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; }) : []);
+const switches = new Set();
+for (const file of [...walk('src'), ...walk('functions')].filter((f) => /\.(ts|astro|mjs|js)$/.test(f))) {
+  for (const m of readFileSync(file, 'utf8').matchAll(/PUBLIC_FEATURE_([A-Z][A-Z0-9_]*)/g)) switches.add(m[1]);
+}
+for (const name of [...switches].sort()) {
+  if (!new RegExp(`PUBLIC_FEATURE_${name}:\\s*"true"`).test(workflowCode)) problems.push(`switch PUBLIC_FEATURE_${name} is used in the code but not set to "true" in a workflow (add it to the flags-on job).`);
+}
+
 if (problems.length) {
   console.error(`check-ci-coverage: ${problems.length} problem(s):`);
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`check-ci-coverage: OK (${testScripts.length} test script(s), all run by a workflow).`);
+console.log(`check-ci-coverage: OK (${testScripts.length} test script(s), all run by a workflow; ${switches.size} feature switch(es) covered).`);
