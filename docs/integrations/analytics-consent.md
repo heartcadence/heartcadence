@@ -1,6 +1,6 @@
 # Analytics with consent (PostHog and Google Tag Manager)
 
-Switch: `PUBLIC_FEATURE_ANALYTICS=true` (build time). Off by default, and it stays off in Production until the owner approves the privacy wording and flips it. With it off, the built site is identical to the build without this feature.
+Switch: `PUBLIC_FEATURE_ANALYTICS=true` (build time). Off by default, and it stays off in Production until the owner flips it (the privacy wording is approved). With it off, the built site is identical to the build without this feature.
 The feature does nothing unless a vendor is also configured: `PUBLIC_POSTHOG_KEY` (starts with `phc_`) and/or `PUBLIC_GTM_ID` (`GTM-...`), optionally `PUBLIC_POSTHOG_HOST` (`https://us.i.posthog.com` default, or `https://eu.i.posthog.com`). Set them in Cloudflare Pages settings, never in the repository. Other PostHog hosts (a proxy) are refused until reviewed.
 
 ## Who sees what
@@ -33,7 +33,7 @@ Events already sent stay in PostHog; deletion is a manual request until a runboo
 ## Owner-only steps
 1. In PostHog: confirm the data region (US or EU), set the project to discard client IP data, confirm session recording and surveys are off, set a $0 billing limit on every product (verify a $0 projected bill), choose a retention period.
 2. In Google Tag Manager: create the container, and check in Preview mode (Tag Assistant) that the consent defaults arrive as denied before any tag fires. A new tag needs its hosts added here in a new pull request. Each tag must be blocked when consent is withdrawn.
-3. In Cloudflare Pages: set `PUBLIC_POSTHOG_KEY`, `PUBLIC_GTM_ID`, and `PUBLIC_FEATURE_ANALYTICS=true` for Preview first. After a preview test, approve the privacy wording (the draft section has `[CONFIRM]` marks that must be replaced; `scripts/verify-build.mjs` flags one in a local or CI build, but the Cloudflare build does not run it, so the real gate is this approval before the switch is turned on; a stricter option, failing the Cloudflare build itself, would also block Preview testing), then set the Production switch and rebuild.
+3. In Cloudflare Pages: set `PUBLIC_POSTHOG_KEY`, `PUBLIC_GTM_ID`, and `PUBLIC_FEATURE_ANALYTICS=true` for Preview first. After a preview test, set the Production switch and rebuild. (The privacy wording was approved by the owner on 2026-12-06; `scripts/verify-build.mjs` still fails a strict build if a `[CONFIRM]` mark ever comes back.)
 4. Confirm on a real preview that `request.cf` gives a region for Canadian visitors (a Quebec test). Until then Canadian visitors with no region are treated as restricted.
 
 ## Free-tier cost

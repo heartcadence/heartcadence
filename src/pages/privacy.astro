@@ -1,4 +1,9 @@
 ---
+// Privacy policy. Wording approved by the owner on 2026-12-06 (a full rewrite of this page).
+// Only two mechanical edits were made to the approved text: em dashes replaced (brand rule) and "honor" spelled "honour".
+// Parts that would be untrue while a feature is switched off appear only when that feature is on (BEGIN/END blocks below):
+// the browser-storage sentence drops the items for switched-off features, and the section numbers shift when analytics
+// are off. Every other sentence is word for word. Change the wording only with the owner's approval.
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { SITE } from '../site';
@@ -8,93 +13,104 @@ import { analytics } from '../lib/analytics-config';
 const analyticsOn = analytics().enabled;
 // END analytics
 // BEGIN booking
-import BookingPrivacy from '../components/booking/BookingPrivacy.astro';
-// The literal comparison lets the build drop this branch when the switch is off, so the page is then unchanged.
+// The literal comparison lets the build drop this branch when the switch is off.
 const bookingOn = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
 // END booking
-// BEGIN privacy-copy
-import PrivacyDetails from '../components/privacy/PrivacyDetails.astro';
-// Longer wording (rights, regions, storage keys, transfers), shown when analytics or booking is switched on.
-const privacyExtended = analyticsOn || bookingOn;
-// END privacy-copy
+
+// What browser storage is used for: each item appears only when the feature that stores it is on.
+const storageUses = [
+  'remember basic preferences (such as light or dark mode)',
+  analyticsOn ? 'record your privacy choices' : null,
+  bookingOn ? 'protect our forms from automated abuse' : null,
+].filter(Boolean) as string[];
+const storageText = storageUses.length > 2
+  ? `${storageUses.slice(0, -1).join(', ')}, and ${storageUses[storageUses.length - 1]}`
+  : storageUses.join(' and ');
+// Section 3 (analytics) exists only when analytics are on, so the later sections are numbered from here.
+const n = (base: number) => (analyticsOn ? base : base - 1);
 ---
 <Base title="Privacy policy" description="How Heart Cadence Inc. collects, uses and protects personal information.">
   <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: December 6, 2026" />
 
   <div class="container-site prose-site">
     <p>
-      Heart Cadence Inc. (HCI) respects your privacy. This policy explains what personal information we collect, why we collect it, and how we protect it. We follow Canada’s Personal Information Protection and Electronic Documents Act (PIPEDA).
+      Heart Cadence Inc. (“HCI”, “we”, “us”, or “our”) respects your privacy and is committed to protecting the personal information you share with us. This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you visit heartcadence.com or use our services. We handle personal information in accordance with Canada’s Personal Information Protection and Electronic Documents Act (PIPEDA) and other applicable privacy laws.
     </p>
 
-    <h2>What we collect</h2>
+    <h2>1. Information We Collect</h2>
+    <h3>Information you provide to us</h3>
+    <p>We collect personal information that you voluntarily provide when you interact with us, including when you:</p>
     <ul>
-      <li><strong>When you email us:</strong> your name, email address, and anything you choose to include in your message.</li>
-      {/* BEGIN booking */}
-      {bookingOn ? <BookingPrivacy /> : (
-      <li><strong>When you book a call:</strong> your name, email address, and the time you choose. Booking is handled by Google Calendar.</li>
-      )}
-      {/* END booking */}
-      <li><strong>When you complete a scorecard:</strong> your name, work email, company name, your answers and score, and your choices about a follow-up call and marketing emails. To limit spam, we also store a coded (hashed) version of your IP address and your browser type. The code is one-way, but it is not anonymous: there are only so many possible addresses, so someone with the right tools could match a code back to an address. We treat it as personal information and delete it after 30 days.</li>
-      <li><strong>When you visit the site:</strong> our hosting provider, Cloudflare, processes basic technical data such as your IP address and browser type to deliver and protect the site.</li>
+      <li><strong>Contact us:</strong> Your name, email address, and any details you include in your inquiry.</li>
+      <li><strong>Book a call:</strong> Your name, email address, company name (if provided), scheduling preferences, and information you share about your business.</li>
+      <li><strong>Complete a scorecard:</strong> Your name, work email, company name, your assessment responses and resulting score, and your communication preferences.</li>
     </ul>
-    {/* BEGIN analytics */}
-    {analyticsOn ? <AnalyticsPrivacy part="note" /> : (
-    <p>We do not use advertising or tracking cookies. The site remembers your light or dark mode choice in your own browser. That setting never leaves your device.</p>
-    )}
-    {/* END analytics */}
+    <h3>Information we collect automatically</h3>
+    <p>When you visit or interact with our website, we and our service providers automatically collect certain technical information to deliver, secure, and improve the site:</p>
+    <ul>
+      <li><strong>Device and connection data:</strong> Technical details such as your IP address, browser type, operating system, and referring URLs. We use this information for site delivery, security, spam prevention, and to approximate your general location.</li>
+      <li><strong>Cookies and local storage:</strong> We do not use advertising cookies. We use browser storage to {storageText}.</li>
+      {/* BEGIN analytics */}
+      {analyticsOn && <AnalyticsPrivacy part="collect" />}
+      {/* END analytics */}
+    </ul>
+
+    <h2>2. How We Use Your Personal Information</h2>
+    <p>We use the personal information we collect to:</p>
+    <ul>
+      <li>Respond to your inquiries, schedule consultations, and provide requested services.</li>
+      <li>Generate and deliver your scorecard results and related reports.</li>
+      <li>Follow up with you regarding our services, where requested.</li>
+      <li>Send tips, updates, and marketing communications, only where you have consented (you may unsubscribe at any time in accordance with Canada’s Anti-Spam Legislation).</li>
+      <li>Improve our website, assessments, and services using aggregated or de-identified insights.</li>
+      <li>Maintain the security, integrity, and performance of our website and prevent spam or misuse.</li>
+      <li>Comply with applicable legal and regulatory obligations.</li>
+    </ul>
+    <p>We do not sell or rent your personal information, and we do not use automated decision-making to make decisions that produce legal or similarly significant effects about you.</p>
 
     {/* BEGIN analytics */}
     {analyticsOn && <AnalyticsPrivacy part="section" />}
     {/* END analytics */}
 
-    <h2>Why we collect it</h2>
+    <h2>{n(4)}. How We Share Your Information</h2>
+    <p>We share personal information only as necessary to operate our business and deliver our services:</p>
     <ul>
-      <li>To reply to your questions and schedule calls</li>
-      <li>To provide services you have asked for</li>
-      <li>To prepare your scorecard report</li>
-      <li>To follow up with a call, only if you ask for one</li>
-      <li>To send you tips and updates by email, only if you agree. You can unsubscribe at any time.</li>
-      <li>To improve our scorecards using combined results that do not identify you</li>
-      <li>To keep the website secure and working</li>
+      <li><strong>Service providers:</strong> We work with trusted third-party vendors who assist us with website hosting, security, database storage, email, scheduling, and analytics (such as Cloudflare, Google, and PostHog). These providers are given access only to the information needed to perform their services and handle data under their respective terms and privacy policies.</li>
+      <li><strong>Legal compliance:</strong> We may disclose personal information if required to do so by law, court order, or valid governmental request, or to protect our legal rights.</li>
     </ul>
-    <p>We do not sell or rent your personal information.</p>
 
-    <h2>Who we share it with</h2>
-    <p>
-      We use a small number of service providers to run our business, including Google (email and calendar) and Cloudflare (website hosting). They may store data outside Canada, including in the United States, where it may be subject to local laws. We share only what is needed for them to provide their service.
-    </p>
-    <p>Scorecard results are stored with Cloudflare in a data centre in eastern North America, and a copy is sent to our business email, hosted by Google.</p>
-    {/* BEGIN privacy-copy */}
-    {privacyExtended && <PrivacyDetails part="share" />}
-    {/* END privacy-copy */}
+    <h2>{n(5)}. International Data Transfers</h2>
+    <p>Our service providers may store and process personal information outside of Canada, including in the United States and the European Union. While outside your jurisdiction, your information is subject to the laws of those countries, which may include lawful access by local authorities.</p>
 
-    <h2>How we protect it</h2>
-    <p>Only our team can see your information. It travels over encrypted (HTTPS) connections and is stored with providers that protect their systems to industry standards.</p>
+    <h2>{n(6)}. Security and Data Retention</h2>
+    <p>We use industry-standard technical and organizational safeguards, including encrypted (HTTPS) connections and restricted team access, to protect your personal information against unauthorized access, loss, or misuse.</p>
+    <p>We retain personal information only for as long as necessary to fulfill the purposes described in this policy, maintain business records, or meet legal obligations. In general, scorecard submissions and booking records are retained for up to 24 months unless you become a client, and technical security logs (such as IP-derived anti-spam records) are deleted on a short, rolling basis.</p>
 
-    <h2>How long we keep it</h2>
-    <p>We keep personal information only as long as we need it for the purposes above, or as required by law.</p>
-    <p>We keep scorecard results for 24 months, then delete them, unless you become a client. The coded IP address is deleted after 30 days. A copy of each scorecard notice, with your PDF report, also stays in our business email until we delete it.</p>
-    {/* BEGIN privacy-copy */}
-    {privacyExtended && <PrivacyDetails part="keep" />}
-    {/* END privacy-copy */}
+    <h2>{n(7)}. Your Privacy Rights</h2>
+    <p>Depending on where you live, you have the right to:</p>
+    <ul>
+      <li>Access, review, or request a copy of the personal information we hold about you.</li>
+      <li>Request corrections to inaccurate or incomplete information.</li>
+      <li>Request deletion of your personal information, subject to legal or contractual retention requirements.</li>
+      <li>Withdraw your consent to our processing of your information (including unsubscribing from marketing emails) at any time.</li>
+    </ul>
+    <p><strong>Additional rights for Quebec, EEA, and UK residents:</strong> Under Quebec’s Law 25, the GDPR, and the UK GDPR, you may also have the right to data portability, the right to restrict or object to certain processing, and the right to lodge a complaint with your local data protection authority (such as the Commission d’accès à l’information du Québec or your local European supervisory authority).</p>
+    <p>To exercise any of these rights, email <a href={`mailto:${SITE.email}?subject=Privacy%20request`}>{SITE.email}</a> with the subject line “Privacy request” (or “Delete my scorecard” for scorecard data). We may ask you to verify your identity before processing your request and will respond within 30 days.</p>
 
-    <h2>Your choices and rights</h2>
-    <p>You can ask to see, correct or delete the personal information we hold about you. You can also withdraw your consent at any time, subject to legal or contract limits.</p>
-    <p>To delete your scorecard results, email <a href={`mailto:${SITE.email}?subject=Delete%20my%20scorecard`}>{SITE.email}</a> with the subject "Delete my scorecard". We will confirm within 30 days.</p>
-    {/* BEGIN privacy-copy */}
-    {privacyExtended && <PrivacyDetails part="rights" />}
-    {/* END privacy-copy */}
+    <h2>{n(8)}. Children’s Privacy</h2>
+    <p>Our website and services are intended for business owners and professionals. We do not knowingly collect personal information from anyone under the age of 14. If you believe a child has provided us with personal information, please contact us so we can delete it.</p>
 
-    {/* BEGIN privacy-copy */}
-    {privacyExtended && <PrivacyDetails part="more" />}
-    {/* END privacy-copy */}
+    <h2>{n(9)}. Changes to This Policy</h2>
+    <p>We may update this Privacy Policy from time to time to reflect changes in our practices or legal requirements. When we make updates, we will revise the “Last updated” date at the top of this page.</p>
 
-    <h2>Contact our privacy officer</h2>
+    <h2>{n(10)}. Contact Us</h2>
+    <p>If you have questions, concerns, or requests regarding this Privacy Policy or our privacy practices, please contact our Privacy Officer:</p>
     <p>
       Jason K. McEwan, Privacy Officer<br />
-      Heart Cadence Inc., {SITE.location}<br />
-      <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      Heart Cadence Inc.<br />
+      Brantford, Ontario, Canada<br />
+      Email: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
     </p>
-    <p>If you are not satisfied with our response, you can contact the Office of the Privacy Commissioner of Canada.</p>
+    <p>If you are not satisfied with our response, you have the right to contact the Office of the Privacy Commissioner of Canada at <a href="https://www.priv.gc.ca">www.priv.gc.ca</a>.</p>
   </div>
 </Base>
