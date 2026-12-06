@@ -2,9 +2,22 @@
 // Extra privacy-page wording for visitors, shown only when PUBLIC_FEATURE_ANALYTICS or PUBLIC_FEATURE_BOOKING is on
 // (see the privacy-copy blocks in privacy.astro). With both off the page keeps today's text plus the corrected lines.
 // DRAFT: Jason approves the final wording, and his counsel reviews the legal parts (rights, regions, legal bases).
-// Each [CONFIRM ...] below names who settles it. All must be settled and removed before a Production switch-on:
-// scripts/verify-build.mjs fails a local or CI build that still shows one, and the booking guard fails a Production build
-// until BOOKING_COPY.privacyApproved is set. Voice: plain words, short sentences, Canadian spelling, no em dashes.
+// Visible marks are short ([CONFIRM: who]) to keep the page under the 8 KB compressed budget; what each one means:
+//  share  Jason + counsel: provider terms (for example whether a provider may use security signals for its own purposes).
+//  keep   Jason: how long Gmail and Calendar copies are kept (nothing deletes them automatically today), and the
+//         booking periods stated in BookingPrivacy (24 months after the call, coded IP 30 days; they match the code).
+//  Turnstile  Rory: what Turnstile stores in the browser (Cloudflare's Turnstile privacy addendum; a third-party list
+//         shows cf.turnstile.u in local storage, unverified).
+//  Tag Manager  Jason: the tags in the container, or that there are none.
+//  Web Analytics  Jason: whether Cloudflare Web Analytics is switched on and what it stores; cite Cloudflare's page.
+//  location  Rory: booking records sit in the scorecard database (PR #23) once the Preview check of two bindings to
+//         one database passes; if separate booking databases are used instead, check their region and reword.
+//  transfers  Jason + counsel: transfer wording and any contract terms (for example standard contractual clauses).
+//  laws   Jason + counsel: this section, the list of places where we ask first, whether the GDPR applies to us,
+//         and whether we must name a representative in the EEA or the UK.
+// All must be settled and removed before a Production switch-on: scripts/verify-build.mjs fails a strict build that
+// still shows one, and the booking guard fails a Production build until BOOKING_COPY.privacyApproved is set.
+// Voice: plain words, short sentences, Canadian spelling, no em dashes.
 import { analytics } from '../../lib/analytics-config';
 import { featureOn } from '../../lib/flags';
 import { SITE } from '../../site';
@@ -15,41 +28,27 @@ const bookingOn = featureOn('BOOKING');
 const analyticsOn = cfg.enabled;
 ---
 {part === 'share' && (
-  <>
-    <p>The service providers we use for the parts of the site that are switched on are:</p>
-    <ul>
-      <li><strong>Google:</strong> our business email (Gmail){bookingOn && ', our calendar and video meetings (Google Calendar and Google Meet)'}{cfg.gtmId && ', and Google Tag Manager, which manages analytics tags on this site'}.</li>
-      <li><strong>Cloudflare:</strong> website hosting and security, the database that holds scorecard results{bookingOn && ' and booking records'}{bookingOn && ', and Turnstile, the check that tells people from programs'}.</li>
-      {analyticsOn && cfg.posthog && <li><strong>PostHog:</strong> site analytics, only if analytics are on for you (see "Analytics and your choices").</li>}
-    </ul>
-    <p>
-      Each provider handles the information under its own terms and privacy policy. We do not give your information to anyone else, except where the law requires it. [CONFIRM: Jason and counsel check the provider terms (for example whether a provider may use security signals for its own purposes) before we say more about how they may use it.]
-    </p>
-  </>
+  <p>
+    In detail: Google runs our email{bookingOn && ', calendar and video meetings'}{cfg.gtmId && ', and Google Tag Manager'}. Cloudflare runs hosting, security and our database{bookingOn && ', and Turnstile'}.{analyticsOn && cfg.posthog && ' PostHog runs site analytics, only if analytics are on for you.'} Each handles the information under its own terms and privacy policy. We give it to no one else unless the law requires it. [CONFIRM: Jason and counsel]
+  </p>
 )}
 
 {part === 'keep' && (
-  <ul>
-    {bookingOn && <li><strong>Booking records:</strong> kept for 24 months after the call date, with the coded IP address deleted after 30 days [CONFIRM: Jason approves these periods; they match the code today].</li>}
-    <li><strong>Copies in our business email{bookingOn && ' and calendar'}:</strong> a copy of each scorecard notice (with your PDF report){bookingOn && ', each booking confirmation and the calendar event (with your answers)'} stays in our Google account until we delete it [CONFIRM: Jason sets how long these copies are kept; nothing deletes them automatically today].</li>
-    <li><strong>Your choices in your browser:</strong> stay in your own browser until you clear them.</li>
-  </ul>
+  <p>
+    {bookingOn && 'Booking confirmations and calendar events (with your answers) also stay in our Google account until we delete them. '}Your choices in your browser stay there until you clear them. [CONFIRM: Jason]
+  </p>
 )}
 
 {part === 'rights' && (
   <>
     <p>
-      To ask, write to <a href={`mailto:${SITE.email}?subject=Privacy%20request`}>{SITE.email}</a> with the subject "Privacy request". Tell us what you want and which form or booking it relates to. We may ask a question or two to check that you are the person concerned. We will answer within 30 days, and tell you if we need more time.
-    </p>
-    <p>
-      <strong>If you are in Quebec,</strong> you can also ask for your information in a structured, commonly used format, and you can complain to the Commission d’accès à l’information du Québec.
-    </p>
-    <p>
-      <strong>If you are in the European Economic Area or the United Kingdom,</strong> you can also object to or ask us to limit how we use your information, and ask for a copy in a portable format. You can complain to your local data protection authority (in the United Kingdom, the Information Commissioner’s Office).
+      For any request, write to <a href={`mailto:${SITE.email}?subject=Privacy%20request`}>{SITE.email}</a> with the subject "Privacy request". We may ask a question to check it is you, and we answer within 30 days.
+      In Quebec, you can also ask for a copy in a commonly used format, and complain to the Commission d’accès à l’information du Québec.
+      In the European Economic Area or the United Kingdom, you can also object to or limit how we use your information, ask for a portable copy, and complain to your data protection authority.
     </p>
     {analyticsOn && (
       <p>
-        Analytics use an anonymous identifier kept in your browser, so we cannot tell which analytics records are yours unless you give us that identifier. Turning analytics off in "Cookie settings" starts a new anonymous identifier. Deleting records already sent to the analytics provider is a manual step for us: ask, and we will do it where we can find them.
+        Analytics use an anonymous identifier, so we cannot find your analytics records unless you give us that identifier. Turning analytics off starts a new one. To delete records already sent, ask us.
       </p>
     )}
   </>
@@ -58,43 +57,39 @@ const analyticsOn = cfg.enabled;
 {part === 'more' && (
   <>
     <h2>What is stored in your browser</h2>
-    <p>Our own code sets no cookies. It uses your browser's local storage for these items:</p>
+    <p>Our own code sets no cookies. It uses local storage for:</p>
     <ul>
-      <li><code>theme</code>: your light or dark mode choice. It stays on your device.</li>
-      {analyticsOn && <li><code>hci_consent_v1</code>: your analytics choice and when you made it. It stays on your device and is not sent to us.</li>}
-      {analyticsOn && <li><code>hci_region_v1</code>: whether you are in a place where we ask before turning analytics on. The answer is reused for 24 hours (10 minutes if the check failed), then checked again.</li>}
-      {analyticsOn && cfg.posthog && <li>PostHog: an anonymous identifier and related settings, created only if analytics are on for you. Campaign details in the address you arrive on (the <code>utm_</code> fields) are sent with your page views. Advertiser click identifiers are removed before anything is sent, though the tool keeps its own local copy of them, which is never sent.</li>}
-      {bookingOn && <li>Cloudflare Turnstile may keep a small item in local storage to tell people from programs [CONFIRM: Rory checks Cloudflare's Turnstile privacy addendum for what it stores, then states it here].</li>}
+      <li><code>theme</code>: your light or dark mode choice.</li>
+      {analyticsOn && <li><code>hci_consent_v1</code>: your analytics choice. It is not sent to us.</li>}
+      {analyticsOn && <li><code>hci_region_v1</code>: whether we ask before turning analytics on, rechecked after 24 hours.</li>}
+      {analyticsOn && cfg.posthog && <li>PostHog: an anonymous identifier and settings, only if analytics are on for you. Campaign fields (<code>utm_</code>) are sent with page views. Advertiser click identifiers are removed first.</li>}
+      {bookingOn && <li>Cloudflare Turnstile may keep a small item to tell people from programs. [CONFIRM: Rory]</li>}
     </ul>
-    {cfg.gtmId && <p>Google Tag Manager, once loaded, can start other tools that set cookies or storage. We will list each tag here before we use it [CONFIRM: Jason lists the tags in the container, or confirms there are none].</p>}
-
-    <p>
-      Cloudflare, which hosts the site, may also count visits with its own Web Analytics, which is separate from our other tools [CONFIRM: Jason says whether Cloudflare Web Analytics is switched on and what it stores; cite Cloudflare's own page].
-    </p>
+    {cfg.gtmId && <p>Google Tag Manager can start other tools that set cookies. We list each tag here before we use it. [CONFIRM: Jason]</p>}
+    <p>Cloudflare may also count visits with its own Web Analytics. [CONFIRM: Jason]</p>
 
     {!analyticsOn && (
       <>
         <h2>Do Not Track and Global Privacy Control</h2>
-        <p>We do not run analytics tools on this site while analytics are switched off, so we have nothing to turn off when your browser sends one of these signals.</p>
+        <p>With analytics switched off, we run no analytics, so there is nothing for these signals to turn off.</p>
       </>
     )}
 
     <h2>Where your information is stored</h2>
     <p>
-      Google, Cloudflare{analyticsOn && cfg.posthog && ' and PostHog'} are based in, or run systems in, the United States and other countries outside Canada. Your information may be stored or handled there, and may be subject to the laws of those places, including access by authorities. We share only what each provider needs to give us its service. Scorecard results{bookingOn && ' and booking records'} are stored in a Cloudflare data centre in eastern North America. {bookingOn && '[CONFIRM: Rory: true for booking records once the Preview check of the shared database passes; if separate booking databases are used instead, check their region and reword.] '}If you are in Quebec, the European Economic Area or the United Kingdom, this means your information can leave your region. You can ask us about it at any time. [CONFIRM: Jason and counsel approve this transfer wording and any contract terms (for example standard contractual clauses) that apply.]
+      Google, Cloudflare{analyticsOn && cfg.posthog && ' and PostHog'} run systems in the United States and other countries outside Canada, so your information may be handled there and be subject to local laws, including access by authorities. Scorecard results{bookingOn && ' and booking records'} are stored in a Cloudflare data centre in eastern North America.{bookingOn && ' [CONFIRM: Rory]'} If you are in Quebec, the European Economic Area or the United Kingdom, your information can leave your region. [CONFIRM: Jason and counsel]
     </p>
 
     <h2>Children</h2>
-    <p>This site is written for business owners and professionals. It is not meant for children, and we do not knowingly collect information from anyone under 14. If you think a child has sent us information, write to us and we will delete it.</p>
+    <p>This site is for business owners and professionals. We do not knowingly collect information from anyone under 14. If a child has sent us information, tell us and we will delete it.</p>
 
     <h2>The laws we follow</h2>
     <p>
-      We follow Canada’s Personal Information Protection and Electronic Documents Act (PIPEDA), Quebec’s law on the protection of personal information in the private sector (Law 25) for visitors in Quebec, and Canada’s anti-spam law (CASL) for email. For visitors in the European Economic Area and the United Kingdom, we aim to meet the General Data Protection Regulation and its United Kingdom version. In plain terms, we rely on your consent for analytics (where we ask first) and for marketing email, on your request for scorecards and bookings, and on our need to keep the site secure and free of abuse for the spam checks.
-      [CONFIRM: Jason and counsel review this section, the list of places where we ask first, whether the GDPR applies to us, and whether we must name a representative in the European Economic Area or the United Kingdom.]
+      We follow PIPEDA, Quebec’s Law 25 for visitors in Quebec, and Canada’s anti-spam law (CASL) for email. For visitors in the European Economic Area and the United Kingdom, we aim to meet the GDPR and its UK version. We rely on your consent for analytics (where we ask first) and marketing email, on your request for scorecards and bookings, and on keeping the site secure for the spam checks. [CONFIRM: Jason and counsel]
     </p>
-    <p>We do not make decisions about you by computer alone, and we do not sell your information or share it for advertising. If a privacy incident puts you at real risk of serious harm, we will tell you and the regulator as the law requires.</p>
+    <p>We make no decisions about you by computer alone, and we do not sell your information or share it for advertising. If a privacy incident puts you at real risk of serious harm, we will tell you and the regulator as the law requires.</p>
 
     <h2>Changes to this policy</h2>
-    <p>If we change how we use your information, we update this page and its date before the change takes effect.</p>
+    <p>We update this page and its date before any change in how we use your information.</p>
   </>
 )}
