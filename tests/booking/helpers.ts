@@ -7,8 +7,8 @@ import { clearGoogleCaches } from '../../functions/_lib/booking/google.ts';
 import type { Env } from '../../functions/_lib/booking/http.ts';
 
 const read = (f: string) => readFileSync(new URL(`../../migrations/booking/${f}`, import.meta.url), 'utf8');
-// The real migrations, in order, so the tests run on exactly the schema that ships.
-export const SCHEMA = read('0001_init.sql') + '\n' + read('0002_host.sql');
+// The real migration, so the tests run on exactly the schema that ships.
+export const SCHEMA = read('0001_init.sql');
 export const RETENTION_SQL = read('retention.sql');
 
 export async function makeDb() {

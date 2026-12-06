@@ -5,7 +5,7 @@ import { onRequestPost } from '../../functions/api/booking/create.ts';
 import { onRequestGet as slotsGet } from '../../functions/api/booking/slots.ts';
 import { cleanUp, maybeCleanUp, resetTidyThrottle } from '../../functions/_lib/booking/db.ts';
 import { getHost, HostConfigError, MAX_CALENDARS } from '../../functions/_lib/booking/hosts.ts';
-import { baseEnv, fakeWorld, makeDb, ORIGIN, post, RETENTION_SQL, SCHEMA, type FakeWorld } from './helpers.ts';
+import { baseEnv, fakeWorld, makeDb, ORIGIN, post, RETENTION_SQL, type FakeWorld } from './helpers.ts';
 
 const NOW = Date.parse('2026-12-07T15:00:00Z'); // Monday 10:00 in Toronto
 const SLOT = '2026-12-09T14:00:00.000Z';
@@ -177,22 +177,13 @@ test('bad BOOKING_HOSTS: both routes answer 503 not_set_up and touch nothing', a
   assert.deepEqual(world.calls, []);
 });
 
-test('migration 0002: existing rows get host "default", and the new index is per host and still stops a double booking', async () => {
+test('migration: rows default to host "default", and the index is per host and still stops a double booking', async () => {
   const ins = (id: string, host: string) => ctx.db.prepare(`INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm, host_id) VALUES ('${id}','x','x','2030-01-01T15:00:00.000Z','x','confirmed','n','e','e','${host}')`).run();
   await ins('a', 'default');
   await assert.rejects(ins('b', 'default'), /UNIQUE/);
   await ins('c', 'host-b'); // the data model is ready for a second host
   const idx = (await ctx.db.prepare("PRAGMA index_list('bookings')").all()).results as any[];
   assert.ok(!idx.some((i) => i.name === 'uq_bookings_active_slot'), 'the old one-column index is gone');
-});
-
-test('trap: running 0001 again after 0002 brings the old one-column index back', async () => {
-  const names = async () => ((await ctx.db.prepare("PRAGMA index_list('bookings')").all()).results as any[]).map((i) => i.name);
-  assert.ok(!(await names()).includes('uq_bookings_active_slot'));
-  const stmts = SCHEMA.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n').split(';').map((s) => s.trim()).filter(Boolean);
-  for (const s of stmts.filter((x) => /^CREATE (UNIQUE )?INDEX/.test(x) && x.includes('uq_bookings_active_slot'))) await ctx.db.prepare(s).run();
-  assert.ok((await names()).includes('uq_bookings_active_slot'), 'documented: do not re-run 0001 after 0002');
-  await ctx.db.prepare('DROP INDEX uq_bookings_active_slot').run(); // leave the schema as shipped for the other tests
 });
 
 test('a confirmed replay still answers when the host settings are gone', async () => {

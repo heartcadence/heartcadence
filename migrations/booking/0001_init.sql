@@ -1,7 +1,7 @@
 -- Bookings (feature B5). D1 databases: hci-bookings (production), hci-bookings-dev (preview). Binding name: BOOKING_DB.
 -- Additive only: this file creates new things and never changes or drops existing ones.
--- Apply to each database, then 0002_host.sql, with: wrangler d1 execute <database> --remote --file migrations/booking/0001_init.sql
--- (or paste the file into the D1 dashboard console). Run 0001 once, then 0002 once. Do not run 0001 again after 0002: it would put the old one-column index back next to the per-host one.
+-- Apply to each database with: wrangler d1 execute <database> --remote --file migrations/booking/0001_init.sql
+-- (or paste the file into the D1 dashboard console). Every statement is IF NOT EXISTS, so running it twice is safe.
 -- This project keeps no Wrangler config file in its root, so `wrangler d1 migrations apply` (which reads its folder from one) is not used.
 CREATE TABLE IF NOT EXISTS bookings (
   id TEXT PRIMARY KEY,
@@ -20,9 +20,12 @@ CREATE TABLE IF NOT EXISTS bookings (
   ip_hash TEXT,
   user_agent TEXT,
   emailed INTEGER NOT NULL DEFAULT 0,
-  email_error TEXT
+  email_error TEXT,
+  -- Which host took the booking. One host named 'default' until BOOKING_HOSTS is set (see docs/integrations/booking.md).
+  host_id TEXT NOT NULL DEFAULT 'default'
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_active_slot ON bookings (start_utc) WHERE status IN ('pending', 'confirmed');
+-- One active booking per host per start time (with one host: one per start time).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_active_host_slot ON bookings (host_id, start_utc) WHERE status IN ('pending', 'confirmed');
 CREATE INDEX IF NOT EXISTS idx_bookings_email ON bookings (email_norm, created_at);
 CREATE INDEX IF NOT EXISTS idx_bookings_ip ON bookings (ip_hash, created_at);
 CREATE INDEX IF NOT EXISTS idx_bookings_start ON bookings (start_utc);

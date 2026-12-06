@@ -17,7 +17,7 @@ Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unprove
 | --- | --- |
 | `functions/api/booking/slots.ts`, `create.ts` | The two routes (thin; they switch off with the flag) |
 | `functions/_lib/booking/*.ts` | Logic: `config.ts` (all numbers), `hosts.ts` (who takes a booking), `time.ts`, `create.ts`, `slots.ts`, `google.ts`, `gmail.ts`, `turnstile.ts`, `db.ts`, `validate.ts`, `emails.ts`, `eventId.ts`, `http.ts` |
-| `migrations/booking/0001_init.sql`, `0002_host.sql`, `retention.sql` | The `bookings` table; the host column and per-host double-booking index; the monthly retention backstop |
+| `migrations/booking/0001_init.sql`, `retention.sql` | The `bookings` table (with the host column and the per-host double-booking index); the monthly retention backstop |
 | `src/components/booking/BookingFlow.astro`, `src/scripts/booking.ts`, `src/styles/booking.css` | The page flow |
 | `src/data/bookingQuestions.ts`, `src/data/bookingCopy.ts` | Questions and words, as data |
 | `src/headers/booking.ts` (+ one line in `src/headers/index.ts`) | Adds Turnstile hosts to the CSP, only when the flag is on and a site key is set |
@@ -55,7 +55,7 @@ Cloudflare Pages > Settings, for Production and for Preview.
 Test values for Turnstile are from Cloudflare's "Test your Turnstile implementation" page, read 2026-12-05. The Content Security Policy hosts (`challenges.cloudflare.com` in `script-src` and `frame-src`) are from its "Content Security Policy" page, same date. A local build with the flag on ran the Turnstile test widget under the enforcing policy; repeat that check on the first Preview.
 
 ## Owner-only steps (Jason, in order)
-1. Create D1 databases `hci-bookings` and `hci-bookings-dev`. Run `migrations/booking/0001_init.sql`, then `0002_host.sql`, on each. One procedure, no migration tracking: the dashboard console, or `wrangler d1 execute <name> --remote --file migrations/booking/0001_init.sql`. Run `0001` once, then `0002` once, and never `0001` again after `0002` (it would put the old one-column slot index back beside the per-host one). A re-run of `0002` fails on the column, which is harmless.
+1. Create D1 databases `hci-bookings` and `hci-bookings-dev`. Run `migrations/booking/0001_init.sql` on each. One procedure, one file, no migration tracking: the dashboard console, or `wrangler d1 execute <name> --remote --file migrations/booking/0001_init.sql`. Every statement is `IF NOT EXISTS`, so running it twice is safe. (Checked 2026-12-06 in the Cloudflare D1 list: no booking database existed yet, so the host column and per-host index are part of `0001` itself.)
 2. Add the `BOOKING_DB` binding (Production and Preview) to the Pages project, then redeploy.
 3. Create the Turnstile widget (hostnames: heartcadence.com and the preview host; a widget allows 10). Add the site key and secret.
 4. Create the test calendar. Re-mint the Google refresh token with the Calendar scopes and update the secret (run `wrangler pages secret put` in a separate terminal, never at the Claude prompt: it can store an empty value; prove it by effect).
@@ -93,7 +93,7 @@ Every failure is JSON, never a bare 500, and the page offers "email us at info@h
 1. **Switch the flag off** (Production variable, then a new build). The page returns to the Google appointment link and the API answers 404. Nothing else is needed for a pause.
 2. To remove the code, squash-revert this PR on `dev`. To re-adopt after a revert, revert the revert; the Production flag stays off until Jason flips it.
 3. **What survives a revert**: the `hci-bookings` database and every booked call, which must still be honoured (they are also on the Google calendar); the Google grant (Calendar scopes) on the refresh token; the Turnstile widget; the Pages settings. A revert removes the code only.
-4. Removing the data is a separate, deliberate step, not run by any PR. Export first (`wrangler d1 export hci-bookings --remote --output bookings.sql`; keep it off synced folders), then drop, only after Jason agrees: `DROP TABLE bookings;` on each database. If it is dropped, a later revert-of-the-revert will not recreate it (nothing tracks applied migrations); run `0001_init.sql` then `0002_host.sql` again by hand.
+4. Removing the data is a separate, deliberate step, not run by any PR. Export first (`wrangler d1 export hci-bookings --remote --output bookings.sql`; keep it off synced folders), then drop, only after Jason agrees: `DROP TABLE bookings;` on each database. If it is dropped, a later revert-of-the-revert will not recreate it (nothing tracks applied migrations); run `0001_init.sql` again by hand.
 5. Do not revoke the Google grant: Gmail for the scorecard uses it. Deleting the Calendar scopes means re-minting the token.
 
 ## Known debt and limits
