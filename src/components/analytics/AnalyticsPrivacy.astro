@@ -4,9 +4,11 @@
 // before the switch goes on in Production. scripts/verify-build.mjs flags one in a local or CI build, but the Cloudflare build
 // does not run it: the real gate is Jason approving the wording before he turns the Production switch on.
 import { analytics } from '../../lib/analytics-config';
+import { featureOn } from '../../lib/flags';
 interface Props { part: 'note' | 'section' }
 const { part } = Astro.props;
 const cfg = analytics();
+const landingOn = featureOn('LANDING');
 const tools = [cfg.posthog ? 'PostHog (site analytics)' : null, cfg.gtmId ? 'Google Tag Manager (a tool that manages the analytics tags on this site)' : null].filter(Boolean) as string[];
 ---
 {part === 'note' && (
@@ -28,15 +30,25 @@ const tools = [cfg.posthog ? 'PostHog (site analytics)' : null, cfg.gtmId ? 'Goo
       The analytics providers are based outside Canada and may store data in the United States or the European Union
       [CONFIRM: the PostHog data region], where it may be subject to local laws. We keep analytics data for [CONFIRM: retention period].
     </p>
+    {landingOn && (
+      <p>
+        If you arrive from one of our ads, and analytics are on for you, the campaign details in the address (such as <code>utm_source</code> and <code>utm_campaign</code>) are recorded with your page view. When you click the main button on an ad page, we also record the campaign name and the kind of advertiser click identifier in the address (for example that it came from Google), but not the identifier itself. If analytics are off for you, none of this is recorded.
+      </p>
+    )}
     <p>
-      <strong>If you are in Quebec, the European Economic Area, the United Kingdom, Switzerland or a similar place, or your browser sends a
-      Global Privacy Control or Do Not Track signal:</strong> analytics stay off and nothing is loaded until you choose Accept.
+      <strong>If you are in Quebec, the European Economic Area, the United Kingdom, Switzerland or a similar place, or we cannot tell where you are:</strong> analytics stay off and nothing is loaded until you choose Accept.
     </p>
     <p>
       <strong>Everywhere else:</strong> analytics are on by default. We tell you with a notice on your first visit, and you can turn them off at any time.
     </p>
     <p>
+      <strong>Do Not Track and Global Privacy Control.</strong> If your browser sends either signal, we treat it as a request to keep analytics off. Nothing is loaded and we ask you first, wherever you are. A default setting made before the signal was seen does not stand: we ask again. If you then choose Accept, we follow your choice, because it is a clear and specific instruction. You can withdraw it at any time. Outside the analytics described here, the scorecard and booking forms do not track you across other sites.
+    </p>
+    <p>
       To change your choice at any time, use "Cookie settings" at the bottom of any page. Turning analytics off takes effect straight away.
+    </p>
+    <p>
+      Cloudflare, which hosts the site, may also count visits with its own Web Analytics, which is separate from the tools above [CONFIRM: Jason says whether Cloudflare Web Analytics is switched on, and what it stores; Cloudflare's own page must be cited].
     </p>
   </>
 )}
