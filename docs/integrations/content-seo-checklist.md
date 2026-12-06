@@ -1,6 +1,6 @@
 # Content checklist: search and AI answer tools
 
-Used for every blog post and ad landing page. It is built from the project's research notebook (sources on SEO, answer-engine optimization and accessibility). Two points of caution from those sources: Google says AI Overviews and AI Mode need no special markup, no `llms.txt` and no AI-only rewriting, so this is ordinary good search practice; and most published percentages for "AI citation" tactics come from vendors and one academic paper, so treat them as direction, not promises.
+Used for every blog post and ad landing page. It is built from published sources on SEO, answer-engine optimization and accessibility. Two points of caution from those sources: Google says AI Overviews and AI Mode need no special markup, no `llms.txt` and no AI-only rewriting, so this is ordinary good search practice; and most published percentages for "AI citation" tactics come from vendors and one academic paper, so treat them as direction, not promises.
 
 Run `node scripts/check-content.mjs` after `npm run build` (with `PUBLIC_FEATURE_BLOG=true` or `PUBLIC_FEATURE_LANDING=true` set so those pages are built). It checks the items marked **(checked)**. The rest are for the writer and reviewer.
 
@@ -26,7 +26,7 @@ Run `node scripts/check-content.mjs` after `npm run build` (with `PUBLIC_FEATURE
 
 ## Ad landing pages
 - One page per ad group, with the headline matching the ad promise. One main call to action (the booking page by default), with nothing competing for attention. Keep the copy short.
-- Pages are `noindex` by default. The notebook does not say whether ad pages should be indexed; keep them noindex unless the owner decides otherwise. The check reports any indexable landing page. Alternate versions of one page should use a canonical link to the preferred page, not noindex.
+- Pages are `noindex` by default. Those sources do not say whether ad pages should be indexed; keep them noindex unless the owner decides otherwise. The check reports any indexable landing page. Alternate versions of one page should use a canonical link to the preferred page, not noindex.
 - WCAG 2.2 AA: contrast 4.5 to 1, buttons and links at least 24 px, visible focus that no banner covers, labelled form fields with text errors. **(partly checked: h1, headings, alt text, link text)**
 - Tracking only after consent, nothing sent otherwise (see `docs/integrations/analytics-consent.md`). Disclose what is collected in the privacy page before switching on any ad tracking.
 

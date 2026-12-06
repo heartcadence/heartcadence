@@ -45,7 +45,7 @@ With a flag off, the built pages are identical to a build without the feature. `
 Work happens on `feat/*` or `chore/*` branches and goes into `dev` by pull request. The maintainer squash-merges, then promotes `dev` to `main`, which is what Production builds. A flag-off merge does not change the live site. To undo a pull request on `dev`, use GitHub's Revert button or `git revert <commit>`. To undo a promotion on `main`, use `git revert -m 1 <merge-commit>`. Details and the pre-push checklist: [`docs/release.md`](docs/release.md).
 
 ## Free-tier limits
-The free Pages plan allows 500 builds a month, and every push to any branch is a build. Functions share 100,000 requests a day, so the region check runs once per new visitor, not once per page view. See [`docs/free-tier-guardrails.md`](docs/free-tier-guardrails.md).
+The free Pages plan allows 500 builds a month, and every push to any branch is a build unless it changes only docs, tests, CI files or this README (see [`docs/release.md`](docs/release.md)). Functions share 100,000 requests a day, so the region check runs once per new visitor, not once per page view. See [`docs/free-tier-guardrails.md`](docs/free-tier-guardrails.md).
 
 ## Docs
 [`docs/architecture.md`](docs/architecture.md) (how it fits together) · [`docs/decisions/`](docs/decisions/) (why) · [`docs/security.md`](docs/security.md) (controls and reporting) · [`docs/integrations/`](docs/integrations/) (data flows) · [`docs/editing-content.md`](docs/editing-content.md) and [`docs/content-rules.md`](docs/content-rules.md) (writing) · [`docs/lessons.md`](docs/lessons.md).
