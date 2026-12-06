@@ -79,11 +79,12 @@ test('busy overlap with and without a buffer', () => {
 });
 
 test('booking id is Google-safe, stable, and differs by person and by slot', async () => {
-  const a = await bookingId('a@example.invalid', '2026-12-09T14:00:00.000Z');
+  const a = await bookingId('a@example.invalid', '2026-12-09T14:00:00.000Z', 'key-aaaaaaaaaaaaaaaaaaaa1');
   assert.match(a, EVENT_ID_PATTERN);
-  assert.equal(a, await bookingId('a@example.invalid', '2026-12-09T14:00:00.000Z'));
-  assert.notEqual(a, await bookingId('b@example.invalid', '2026-12-09T14:00:00.000Z'));
-  assert.notEqual(a, await bookingId('a@example.invalid', '2026-12-09T14:30:00.000Z'));
+  assert.equal(a, await bookingId('a@example.invalid', '2026-12-09T14:00:00.000Z', 'key-aaaaaaaaaaaaaaaaaaaa1'));
+  assert.notEqual(a, await bookingId('b@example.invalid', '2026-12-09T14:00:00.000Z', 'key-aaaaaaaaaaaaaaaaaaaa1'));
+  assert.notEqual(a, await bookingId('a@example.invalid', '2026-12-09T14:30:00.000Z', 'key-aaaaaaaaaaaaaaaaaaaa1'));
+  assert.notEqual(a, await bookingId('a@example.invalid', '2026-12-09T14:00:00.000Z', 'key-bbbbbbbbbbbbbbbbbbbb2'), 'a different key is a different booking');
   assert.ok(a.length >= 5 && a.length <= 1024);
-  for (let i = 0; i < 200; i += 1) assert.match(await bookingId(`user${i}@example.invalid`, '2026-12-09T14:00:00.000Z'), EVENT_ID_PATTERN);
+  for (let i = 0; i < 200; i += 1) assert.match(await bookingId(`user${i}@example.invalid`, '2026-12-09T14:00:00.000Z', `key-${i}-aaaaaaaaaaaaaaaaaaaa`), EVENT_ID_PATTERN);
 });

@@ -1,7 +1,10 @@
 // The booking id, which is also the Google Calendar event id.
 // Google accepts only base32hex characters: digits 0 to 9 and letters a to v, 5 to 1024 long (lesson P-16).
 // A raw UUID has dashes and the letters w to z, so it cannot be used. The id is built from a hash of the visitor's
-// email and the slot start, so a retry of the same booking always produces the same id and cannot create a second event.
+// email, the slot start and a random retry key made by the visitor's page, so a retry from that page always produces the same
+// id and cannot create a second event. The key is what stops anyone else who knows an email from finding the booking: email and
+// slot alone are guessable, and a booking found by id is answered without a Turnstile check (lesson: never key an answer on
+// guessable data).
 // Prefix "hcb": h, c and b are all inside a to v.
 import { sha256Hex } from './http.ts';
 
@@ -25,8 +28,8 @@ function base32hex(bytes: Uint8Array): string {
 
 export const EVENT_ID_PATTERN = /^[0-9a-v]{5,1024}$/;
 
-export async function bookingId(emailNorm: string, startIso: string): Promise<string> {
-  const hex = await sha256Hex(`hci-booking:v1:${emailNorm}|${startIso}`);
+export async function bookingId(emailNorm: string, startIso: string, retryKey: string): Promise<string> {
+  const hex = await sha256Hex(`hci-booking:v2:${emailNorm}|${startIso}|${retryKey}`);
   const bytes = new Uint8Array(hex.match(/../g)!.map((h) => parseInt(h, 16)));
   return `hcb${base32hex(bytes).slice(0, 32)}`;
 }
