@@ -186,7 +186,7 @@ test('migration 0002: existing rows get host "default", and the new index is per
   assert.ok(!idx.some((i) => i.name === 'uq_bookings_active_slot'), 'the old one-column index is gone');
 });
 
-test('trap made visible: running 0001 again after 0002 brings the old one-column index back', async () => {
+test('trap: running 0001 again after 0002 brings the old one-column index back', async () => {
   const names = async () => ((await ctx.db.prepare("PRAGMA index_list('bookings')").all()).results as any[]).map((i) => i.name);
   assert.ok(!(await names()).includes('uq_bookings_active_slot'));
   const stmts = SCHEMA.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n').split(';').map((s) => s.trim()).filter(Boolean);
