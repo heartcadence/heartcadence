@@ -342,6 +342,6 @@ test('database: the partial unique index blocks two active rows on one start but
   await ctx.db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = 'a'").run();
   await ins('e', 'pending');
   const idx = (await ctx.db.prepare("PRAGMA index_list('bookings')").all()).results as any[];
-  assert.ok(idx.some((i) => i.name === 'uq_bookings_active_slot' && i.unique === 1 && i.partial === 1));
+  assert.ok(idx.some((i) => i.name === 'uq_bookings_active_host_slot' && i.unique === 1 && i.partial === 1));
   await assert.rejects(ctx.db.prepare(`INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm) VALUES ('z','x','x','y','x','nonsense','n','e','e')`).run(), /CHECK/);
 });

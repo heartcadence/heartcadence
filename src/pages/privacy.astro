@@ -7,6 +7,11 @@ import AnalyticsPrivacy from '../components/analytics/AnalyticsPrivacy.astro';
 import { analytics } from '../lib/analytics-config';
 const analyticsOn = analytics().enabled;
 // END analytics
+// BEGIN booking
+import BookingPrivacy from '../components/booking/BookingPrivacy.astro';
+// The literal comparison lets the build drop this branch when the switch is off, so the page is then unchanged.
+const bookingOn = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
+// END booking
 ---
 <Base title="Privacy policy" description="How Heart Cadence Inc. collects, uses and protects personal information.">
   <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: November 25, 2026" />
@@ -19,7 +24,11 @@ const analyticsOn = analytics().enabled;
     <h2>What we collect</h2>
     <ul>
       <li><strong>When you email us:</strong> your name, email address, and anything you choose to include in your message.</li>
+      {/* BEGIN booking */}
+      {bookingOn ? <BookingPrivacy /> : (
       <li><strong>When you book a call:</strong> your name, email address, and the time you choose. Booking is handled by Google Calendar.</li>
+      )}
+      {/* END booking */}
       <li><strong>When you complete a scorecard:</strong> your name, work email, company name, your answers and score, and your choices about a follow-up call and marketing emails. To limit spam, we also store a coded (hashed) version of your IP address that cannot be turned back into the address, and your browser type.</li>
       <li><strong>When you visit the site:</strong> our hosting provider, Cloudflare, processes basic technical data such as your IP address and browser type to deliver and protect the site.</li>
     </ul>

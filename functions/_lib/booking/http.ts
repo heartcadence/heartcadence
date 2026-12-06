@@ -16,6 +16,8 @@ export interface Env {
   BOOKING_DB?: D1Like;
   PUBLIC_FEATURE_BOOKING?: string;
   GOOGLE_CALENDAR_ID?: string;
+  // Optional JSON list naming the host (see hosts.ts). Unset = one host built from GOOGLE_CALENDAR_ID and the notify settings.
+  BOOKING_HOSTS?: string;
   GMAIL_CLIENT_ID?: string;
   GMAIL_CLIENT_SECRET?: string;
   GMAIL_REFRESH_TOKEN?: string;

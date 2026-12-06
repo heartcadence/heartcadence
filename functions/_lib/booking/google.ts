@@ -5,6 +5,7 @@
 //
 // freeBusy is used, not events.list: it returns bare busy intervals and never the titles, guests or notes of other events.
 import { GOOGLE_CALENDAR_API, GOOGLE_TOKEN_URL } from './config.ts';
+import type { Host } from './hosts.ts';
 import type { Env } from './http.ts';
 
 export class GoogleError extends Error {
@@ -67,24 +68,27 @@ export interface BusyBlock { start: number; end: number }
 // Short reuse of the slot list's calendar answer, inside one running instance. Create never uses it.
 const busyCache = new Map<string, { at: number; busy: BusyBlock[] }>();
 
-export async function getBusy(env: Env, fromMs: number, toMs: number, cacheSeconds = 0): Promise<BusyBlock[]> {
-  const calendarId = env.GOOGLE_CALENDAR_ID;
-  if (!calendarId) throw new GoogleError(503, 'calendar_not_configured');
+// Busy time of one host: their own calendar plus any extra calendars listed for them, all in one free/busy call.
+export async function getBusy(env: Env, host: Host, fromMs: number, toMs: number, cacheSeconds = 0): Promise<BusyBlock[]> {
+  const ids = [host.calendarId, ...host.busyCalendarIds];
   // Round the window to the minute so near-identical requests share an answer.
   const from = Math.floor(fromMs / 60_000) * 60_000;
   const to = Math.ceil(toMs / 60_000) * 60_000;
-  const key = `${calendarId}|${from}|${to}`;
+  const key = `${ids.join(',')}|${from}|${to}`;
   const hit = busyCache.get(key);
   if (cacheSeconds > 0 && hit && Date.now() - hit.at < cacheSeconds * 1000) return hit.busy;
 
   const body = await call<{ calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }>(env, '/freeBusy', {
     method: 'POST',
-    body: JSON.stringify({ timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString(), items: [{ id: calendarId }] }),
+    body: JSON.stringify({ timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString(), items: ids.map((id) => ({ id })) }),
   });
-  const entry = body.calendars?.[calendarId];
-  // A calendar that cannot be read comes back with errors and no busy list. Treat that as a failure, not as "free".
-  if (!entry || (entry.errors && entry.errors.length > 0)) throw new GoogleError(502, 'calendar_unreadable');
-  const busy = (entry.busy ?? []).map((b) => ({ start: new Date(b.start).getTime(), end: new Date(b.end).getTime() }));
+  // A calendar that cannot be read comes back with errors and no busy list. Treat any such calendar as a failure, not as "free".
+  const busy: BusyBlock[] = [];
+  for (const id of ids) {
+    const entry = body.calendars?.[id];
+    if (!entry || (entry.errors && entry.errors.length > 0)) throw new GoogleError(502, 'calendar_unreadable');
+    for (const b of entry.busy ?? []) busy.push({ start: new Date(b.start).getTime(), end: new Date(b.end).getTime() });
+  }
   if (busyCache.size > 20) busyCache.clear();
   busyCache.set(key, { at: Date.now(), busy });
   return busy;
@@ -92,9 +96,8 @@ export async function getBusy(env: Env, fromMs: number, toMs: number, cacheSecon
 
 // Does the event for this booking id exist (and not cancelled)? null when it does not, or when Google cannot say.
 // Used on a retry: an earlier attempt may have made the event and then lost its answer.
-export async function findEvent(env: Env, id: string): Promise<{ meetUrl: string | null } | null> {
-  const calendarId = env.GOOGLE_CALENDAR_ID;
-  if (!calendarId) return null;
+export async function findEvent(env: Env, host: Host, id: string): Promise<{ meetUrl: string | null } | null> {
+  const calendarId = host.calendarId;
   try {
     const ev = await call<{ status?: string; hangoutLink?: string }>(env, `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`);
     return ev.status === 'cancelled' ? null : { meetUrl: ev.hangoutLink ?? null };
@@ -117,9 +120,8 @@ export interface NewEvent {
 
 export interface CreatedEvent { id: string; meetUrl: string | null; alreadyExisted: boolean }
 
-export async function createEvent(env: Env, ev: NewEvent): Promise<CreatedEvent> {
-  const calendarId = env.GOOGLE_CALENDAR_ID;
-  if (!calendarId) throw new GoogleError(503, 'calendar_not_configured');
+export async function createEvent(env: Env, host: Host, ev: NewEvent): Promise<CreatedEvent> {
+  const calendarId = host.calendarId;
   const path = `/calendars/${encodeURIComponent(calendarId)}/events`;
   try {
     const created = await call<{ id: string; hangoutLink?: string }>(env, path, {

@@ -10,6 +10,8 @@
 export const BOOKING_COPY = {
   // Set to true when Jason has approved the wording below and the questions file. Until then the guard blocks Production.
   copyApproved: false,
+  // Set to true when Jason has approved the booking paragraph in src/components/booking/BookingPrivacy.astro (privacy page).
+  privacyApproved: false,
 
   stepLabels: ['About your call', 'Your details', 'Pick a time', 'Booked'],
 
@@ -66,11 +68,16 @@ export const BOOKING_COPY = {
 // Fails a Production build that has the booking switch on while placeholder wording remains.
 // Cloudflare sets CF_PAGES_BRANCH during its build; the production branch is main. Preview builds are not blocked,
 // so Jason can test the flow with placeholders before the wording is final.
-export function assertBookingCopyReady(switchOn: boolean, questionsFinal: boolean, branch: string | undefined): void {
+export function assertBookingCopyReady(
+  switchOn: boolean,
+  questionsFinal: boolean,
+  branch: string | undefined,
+  privacyFinal: boolean = BOOKING_COPY.privacyApproved,
+): void {
   if (!switchOn || branch !== 'main') return;
-  if (BOOKING_COPY.copyApproved && questionsFinal) return;
+  if (BOOKING_COPY.copyApproved && questionsFinal && privacyFinal) return;
   throw new Error(
-    'booking: PUBLIC_FEATURE_BOOKING is on for the main branch, but the booking wording or questions are still placeholders. ' +
-      'Get Jason\'s approved wording into src/data/bookingCopy.ts and src/data/bookingQuestions.ts first (see docs/integrations/booking.md).',
+    'booking: PUBLIC_FEATURE_BOOKING is on for the main branch, but the booking wording, questions or privacy paragraph are still unapproved. ' +
+      'Get Jason\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/components/booking/BookingPrivacy.astro first (see docs/integrations/booking.md).',
   );
 }
