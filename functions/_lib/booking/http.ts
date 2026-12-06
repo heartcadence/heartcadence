@@ -13,7 +13,7 @@ export interface D1Like { prepare(sql: string): D1Stmt }
 export interface Env {
   // D1 binding for the bookings table. It points at the scorecard databases (hci-scorecards in Production,
   // hci-scorecards-dev in Preview); booking uses only its own table there, never the scorecard one.
-  // Named BOOKING_DB because the scorecards database already uses DB on this Pages project.
+  // A separate binding name from the one the scorecards use, so each feature reaches only its own table.
   BOOKING_DB?: D1Like;
   PUBLIC_FEATURE_BOOKING?: string;
   GOOGLE_CALENDAR_ID?: string;

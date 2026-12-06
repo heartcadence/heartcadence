@@ -19,7 +19,8 @@ const BOOKING_SOURCES = [
   'src/headers/booking.ts',
 ];
 // Words that would mean booking code reaches into the scorecard feature's data.
-const FORBIDDEN = /\bsubmissions\b|\benv\.DB\b|\bDB\s*:/;
+// A bare DB is the scorecard binding; BOOKING_DB does not match, because the underscore is part of the word.
+const FORBIDDEN = /\bsubmissions\b|\bDB\b/;
 
 function files(rel: string): string[] {
   const abs = join(ROOT, rel);
@@ -38,5 +39,7 @@ test('the guard itself works: it would catch a booking query on the scorecard ta
   assert.ok(FORBIDDEN.test("db.prepare('SELECT * FROM submissions')"));
   assert.ok(FORBIDDEN.test('const db = env.DB;'));
   assert.ok(!FORBIDDEN.test("db.prepare('SELECT * FROM bookings')"));
+  assert.ok(FORBIDDEN.test('const { DB } = env;'));
+  assert.ok(FORBIDDEN.test("env['DB']"));
   assert.ok(!FORBIDDEN.test('env.BOOKING_DB'));
 });
