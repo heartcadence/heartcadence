@@ -56,3 +56,5 @@ To re-adopt after a revert, revert the revert. The Production flag stays off unt
 
 ## Checking a post
 Run `PUBLIC_FEATURE_BLOG=true npm run build`, then `node scripts/check-content.mjs`. It checks headings, canonical, Article and breadcrumb data, links, dates, sitemap and brand voice, and warns when a post has no outside source link. The full list is in `docs/integrations/content-seo-checklist.md`. Set `authorUrl` in front matter to link a named author to a profile; posts by the company use the organization as author.
+
+Copy-and-fill templates for new posts and pages are in `docs/templates/` (use them instead of copying an existing file).
