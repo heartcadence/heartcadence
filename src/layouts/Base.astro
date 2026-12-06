@@ -23,6 +23,9 @@ interface Props {
   modifiedTime?: string; // ISO date, used only when ogType is 'article'
   // END seo-seams
   canonicalUrl?: string; // BEGIN blog: only for a post first published elsewhere; END blog
+  // BEGIN landing
+  variant?: 'standard' | 'focused'; // 'focused' simplifies the header for ad landing pages
+  // END landing
 }
 
 const { title, description = SITE.description, lang = 'en', noindex = false } = Astro.props;
@@ -84,7 +87,9 @@ const hasTranslation = currentPath === '/' || currentPath === '/fr/' || currentP
   </head>
   <body class="min-h-screen flex flex-col">
     <a class="skip-link" href="#main">{lang === 'fr' ? 'Passer au contenu' : 'Skip to content'}</a>
-    <Header lang={lang} />
+    {/* BEGIN landing */}
+    <Header lang={lang} variant={Astro.props.variant} />
+    {/* END landing */}
     <main id="main" class="flex-1">
       <slot />
     </main>

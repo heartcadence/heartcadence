@@ -21,7 +21,7 @@ export default defineConfig({
   // One integration per line, so a feature adds or removes a single line.
   integrations: [
     // blog: real lastmod for blog pages only (src/lib/blog-dates.mjs); other URLs are untouched
-    sitemap({ filter: (page) => !page.includes('/scorecards/'), serialize: blogSerialize() }),
+    sitemap({ filter: (page) => !page.includes('/scorecards/') && !page.includes('/lp/'), serialize: blogSerialize() }), // landing: ad pages are never listed in the sitemap
     headersIntegration(),
     analyticsIntegration(),
   ],

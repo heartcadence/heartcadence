@@ -1,0 +1,69 @@
+---
+// One ad landing page. The simplified layout (variant "focused") comes from Base.astro and Header.astro.
+// Campaign details in the address are passed to track(), which sends nothing unless the visitor has agreed to
+// analytics (docs/integrations/landing.md).
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../PageHeader.astro';
+import { paragraphs, type LandingEntry } from '../../lib/landing';
+
+interface Props { page: LandingEntry }
+const { page } = Astro.props;
+const { title, description, campaign, variant, ctaLabel, ctaHref, noindex, heroImage, sections } = page.data;
+const external = /^https:/.test(ctaHref);
+---
+<Base title={title} description={description} noindex={noindex} variant={variant}>
+  <div data-lp-campaign={campaign} data-lp-variant={variant}>
+    <PageHeader title={title} intro={description}>
+      <p class="lp-cta-row"><a class="btn-primary" href={ctaHref} data-lp-cta rel={external ? 'noopener' : undefined}>{ctaLabel}</a></p>
+    </PageHeader>
+
+    {heroImage && (
+      <div class="container-site lp-hero">
+        <img src={heroImage.src} alt={heroImage.alt} loading="eager" decoding="async" />
+      </div>
+    )}
+
+    <div class="container-site">
+     <div class="lp-sections">
+      {sections.map((section) => (
+        <section class="lp-section">
+          <h2>{section.heading}</h2>
+          {paragraphs(section.body).map((text) => <p>{text}</p>)}
+        </section>
+      ))}
+     </div>
+    </div>
+
+    <div class="container-site lp-final">
+      <p><a class="btn-primary" href={ctaHref} data-lp-cta rel={external ? 'noopener' : undefined}>{ctaLabel}</a></p>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { track } from '../../lib/track';
+  import { hasAnalyticsConsent } from '../../lib/consent';
+  import { readAttribution } from '../../lib/attribution';
+
+  const root = document.querySelector<HTMLElement>('[data-lp-campaign]');
+  if (root) {
+    const base = () => ({ campaign: root.dataset.lpCampaign ?? '', variant: root.dataset.lpVariant ?? '', ...readAttribution(location.search) });
+    // Nothing is read or sent without analytics consent. track() drops the call as well when no sink is registered.
+    // Only the click is tracked here: the analytics tool's own page view already records the address with its campaign fields.
+    root.querySelectorAll('[data-lp-cta]').forEach((el) =>
+      el.addEventListener('click', () => {
+        if (hasAnalyticsConsent()) track('cta_clicked', base());
+      }),
+    );
+  }
+</script>
+
+<style>
+  .lp-cta-row { margin-top: 1.5rem; }
+  .lp-hero { margin-bottom: 2rem; }
+  .lp-hero img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: var(--radius-md); }
+  .lp-sections { display: grid; gap: 2rem; max-width: 46rem; }
+  .lp-section p + p { margin-top: 0.75rem; }
+  .lp-section h2 { margin-bottom: 0.75rem; }
+  .lp-final { margin-top: 2.5rem; }
+</style>
