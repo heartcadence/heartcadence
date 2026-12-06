@@ -4,8 +4,8 @@
 // DRAFT: Jason approves the final wording, and his counsel reviews the legal parts (rights, regions, legal bases).
 // Visible marks are short ([CONFIRM: who]) to keep the page under the 8 KB compressed budget; what each one means:
 //  share  Jason + counsel: provider terms (for example whether a provider may use security signals for its own purposes).
-//  keep   Jason: how long Gmail and Calendar copies are kept (nothing deletes them automatically today), and the
-//         booking periods stated in BookingPrivacy (24 months after the call, coded IP 30 days; they match the code).
+//  keep   Jason (booking builds only): how long Gmail and Calendar copies are kept (nothing deletes them automatically
+//         today), and the booking periods stated in BookingPrivacy (24 months after the call, coded IP 30 days; they match the code).
 //  Turnstile  Rory: what Turnstile stores in the browser (Cloudflare's Turnstile privacy addendum; a third-party list
 //         shows cf.turnstile.u in local storage, unverified).
 //  Tag Manager  Jason: the tags in the container, or that there are none.
@@ -35,7 +35,7 @@ const analyticsOn = cfg.enabled;
 
 {part === 'keep' && (
   <p>
-    {bookingOn && 'Booking confirmations and calendar events (with your answers) also stay in our Google account until we delete them. '}Your choices in your browser stay there until you clear them. [CONFIRM: Jason]
+    {bookingOn && 'Booking confirmations and calendar events (with your answers) also stay in our Google account until we delete them. [CONFIRM: Jason] '}Your choices in your browser stay there until you clear them.
   </p>
 )}
 
@@ -62,7 +62,7 @@ const analyticsOn = cfg.enabled;
       <li><code>theme</code>: your light or dark mode choice.</li>
       {analyticsOn && <li><code>hci_consent_v1</code>: your analytics choice. It is not sent to us.</li>}
       {analyticsOn && <li><code>hci_region_v1</code>: whether we ask before turning analytics on, rechecked after 24 hours.</li>}
-      {analyticsOn && cfg.posthog && <li>PostHog: an anonymous identifier and settings, only if analytics are on for you. Campaign fields (<code>utm_</code>) are sent with page views. Advertiser click identifiers are removed first.</li>}
+      {analyticsOn && cfg.posthog && <li>PostHog: an anonymous identifier, settings and a local copy of campaign details, only if analytics are on for you. Campaign fields (<code>utm_</code>) are sent with page views. Advertiser click identifiers are removed first.</li>}
       {bookingOn && <li>Cloudflare Turnstile may keep a small item to tell people from programs. [CONFIRM: Rory]</li>}
     </ul>
     {cfg.gtmId && <p>Google Tag Manager can start other tools that set cookies. We list each tag here before we use it. [CONFIRM: Jason]</p>}
