@@ -1,5 +1,5 @@
 // The booking id, which is also the Google Calendar event id.
-// Google accepts only base32hex characters: digits 0 to 9 and letters a to v, 5 to 1024 long (lesson P-16).
+// Google accepts only base32hex characters: digits 0 to 9 and letters a to v, 5 to 1024 long.
 // A raw UUID has dashes and the letters w to z, so it cannot be used. The id is built from a hash of the visitor's
 // email, the slot start and a random retry key made by the visitor's page, so a retry from that page always produces the same
 // id and cannot create a second event. The key is what stops anyone else who knows an email from finding the booking: email and

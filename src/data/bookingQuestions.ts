@@ -1,7 +1,7 @@
-// The questions shown before a visitor picks a time. They are data, so Jason can change them without touching code.
+// The questions shown before a visitor picks a time. They are data, so the owner can change them without touching code.
 // Both the booking page and the booking Function read this file, so a question added here is asked and checked.
 //
-// PLACEHOLDER: Jason will supply the first-call question template. Every entry below is a stand-in
+// PLACEHOLDER: the owner will supply the first-call question template. Every entry below is a stand-in
 // (placeholder: true) so the flow can be built and tested. Replace the list, then set placeholder to false or remove it.
 // Voice: plain, short sentences, Canadian spelling, no em dashes, no exclamation marks.
 

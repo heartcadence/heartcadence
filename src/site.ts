@@ -24,7 +24,7 @@ export const NAV = [
   { href: '/resources/', label: 'Resources' },
 ];
 
-// UNSPSC commodity codes for the work HCI does (KB-77). Shown on the
+// UNSPSC commodity codes for the work HCI does. Shown on the
 // For Government Buyers page and the French page. Every code here has been
 // used on federal contracts in the CanadaBuys contract history.
 // Keep this list in step with the codes in our CanadaBuys supplier profile.

@@ -1,4 +1,4 @@
-/* Booking flow (feature B5). Uses the site theme tokens, so it works in light and dark mode.
+/* Booking flow. Uses the site theme tokens, so it works in light and dark mode.
    Plain class names (bk-*) on purpose: nothing here is a Tailwind utility, so with the booking switch off the site's CSS does not change. */
 
 .bk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: clamp(1.25rem, 4vw, 2rem); }

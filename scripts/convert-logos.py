@@ -8,7 +8,7 @@ import json, os, re, sys, unicodedata
 from PIL import Image
 
 SRC, OUT, DATA = sys.argv[1], sys.argv[2], sys.argv[3]
-EXCLUDE = {"WTP logo.png", "vMOX.png"}  # WTP: not a standard tile, check with Jason. vMOX: source file is damaged.
+EXCLUDE = {"WTP logo.png", "vMOX.png"}  # WTP: not a standard tile, check with the owner. vMOX: source file is damaged.
 MAX_W, MAX_H = 320, 160
 
 # Brand names whose file names lost punctuation. Only clear cases.

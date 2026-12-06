@@ -7,7 +7,7 @@ GMAIL_REFRESH_TOKEN=dummy-refresh-token
 GMAIL_SENDER=sender@example.invalid
 NOTIFY_TO=notify@example.invalid
 
-# --- Booking (feature B5): dummy values only, see docs/integrations/booking.md ---
+# --- Booking: dummy values only, see docs/integrations/booking.md ---
 PUBLIC_FEATURE_BOOKING=true
 GOOGLE_CALENDAR_ID=calendar@example.invalid
 # Cloudflare's published always-pass Turnstile test keys (not secrets)

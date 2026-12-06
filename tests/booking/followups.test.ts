@@ -1,4 +1,4 @@
-// Follow-ups to B5: retention backstop, per-email limit, host settings and the host column.
+// Follow-ups to the first booking release: retention backstop, per-email limit, host settings and the host column.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequestPost } from '../../functions/api/booking/create.ts';

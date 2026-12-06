@@ -1,5 +1,5 @@
-// The two plain-text emails sent after a booking is confirmed. Plain text on purpose: Jason's mailbox scan reads lead emails.
-// DRAFT FORMATS for Jason's approval (docs/integrations/booking.md shows them as text). Do not add attachments or HTML.
+// The two plain-text emails sent after a booking is confirmed. Plain text on purpose: the owner's mailbox scan reads lead emails.
+// DRAFT FORMATS for the owner's approval (docs/integrations/booking.md shows them as text). Do not add attachments or HTML.
 // Brand voice: plain, short sentences, no em dashes, no exclamation marks.
 import { BOOKING_QUESTIONS } from '../../../src/data/bookingQuestions.ts';
 import { BOOKING_COPY } from '../../../src/data/bookingCopy.ts';

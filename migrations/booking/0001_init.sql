@@ -1,4 +1,4 @@
--- Bookings (feature B5). Lives in the scorecard databases: hci-scorecards (production), hci-scorecards-dev (preview), through
+-- Bookings. Lives in the scorecard databases: hci-scorecards (production), hci-scorecards-dev (preview), through
 -- its own binding BOOKING_DB. Creates only the bookings table and its indexes; never touches the scorecard table.
 -- Additive only: this file creates new things and never changes or drops existing ones.
 -- Apply to each database with: wrangler d1 execute <database> --remote --file migrations/booking/0001_init.sql

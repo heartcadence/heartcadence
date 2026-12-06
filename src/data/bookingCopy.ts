@@ -1,16 +1,16 @@
-// Words shown in the booking flow. Kept in one file so Jason can approve and change them without touching code.
+// Words shown in the booking flow. Kept in one file so the owner can approve and change them without touching code.
 // Brand voice: plain language, short sentences, Canadian spelling. No em dashes, no exclamation marks.
 // Never "unlock", "seamless", "leverage" or "empower". The call is a "promotional free call".
 //
-// PLACEHOLDERS: the price wording is a content change pending Jason (and, per the shared context, pricing is not
+// PLACEHOLDERS: the price wording is a content change pending the owner (and pricing is not
 // mentioned in public until a lawyer has reviewed it). Nothing below states a price. Anything marked PLACEHOLDER is a
 // stand-in. While anything is a placeholder, the page shows a "draft" notice, and a Production build with the
 // booking switch on fails (see assertBookingCopyReady), so placeholder wording cannot go live by accident.
 
 export const BOOKING_COPY = {
-  // Set to true when Jason has approved the wording below and the questions file. Until then the guard blocks Production.
+  // Set to true when the owner has approved the wording below and the questions file. Until then the guard blocks Production.
   copyApproved: false,
-  // Set to true when Jason has approved the booking paragraph in src/components/booking/BookingPrivacy.astro (privacy page).
+  // Set to true when the owner has approved the booking paragraph in src/components/booking/BookingPrivacy.astro (privacy page).
   privacyApproved: false,
 
   stepLabels: ['About your call', 'Your details', 'Pick a time', 'Booked'],
@@ -24,9 +24,9 @@ export const BOOKING_COPY = {
   // The slot where a payment step would sit. It is empty on purpose: there is no payment, only this acknowledgement.
   promo: {
     heading: 'This call is free for now',
-    normalPrice: 'PLACEHOLDER: normal price wording, pending Jason',
+    normalPrice: 'PLACEHOLDER: normal price wording, pending the owner',
     promoLabel: 'Free promotion',
-    body: 'PLACEHOLDER: one or two plain sentences on why the call is free, pending Jason.',
+    body: 'PLACEHOLDER: one or two plain sentences on why the call is free, pending the owner.',
     acknowledge: 'I understand this is a promotional free call.',
   },
 
@@ -67,7 +67,7 @@ export const BOOKING_COPY = {
 
 // Fails a Production build that has the booking switch on while placeholder wording remains.
 // Cloudflare sets CF_PAGES_BRANCH during its build; the production branch is main. Preview builds are not blocked,
-// so Jason can test the flow with placeholders before the wording is final.
+// so the owner can test the flow with placeholders before the wording is final.
 export function assertBookingCopyReady(
   switchOn: boolean,
   questionsFinal: boolean,
@@ -78,6 +78,6 @@ export function assertBookingCopyReady(
   if (BOOKING_COPY.copyApproved && questionsFinal && privacyFinal) return;
   throw new Error(
     'booking: PUBLIC_FEATURE_BOOKING is on for the main branch, but the booking wording, questions or privacy paragraph are still unapproved. ' +
-      'Get Jason\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/components/booking/BookingPrivacy.astro first (see docs/integrations/booking.md).',
+      'Get the owner\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/components/booking/BookingPrivacy.astro first (see docs/integrations/booking.md).',
   );
 }

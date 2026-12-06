@@ -1,8 +1,8 @@
 ---
-// Privacy page wording for the analytics feature. DRAFT: Jason approves the final text before launch.
+// Privacy page wording for the analytics feature. DRAFT: the owner approves the final text before launch.
 // Shown only when PUBLIC_FEATURE_ANALYTICS is on. Each [CONFIRM ...] below must be settled and removed
 // before the switch goes on in Production. scripts/verify-build.mjs flags one in a local or CI build, but the Cloudflare build
-// does not run it: the real gate is Jason approving the wording before he turns the Production switch on.
+// does not run it: the real gate is the owner approving the wording before the Production switch goes on.
 import { analytics } from '../../lib/analytics-config';
 import { featureOn } from '../../lib/flags';
 interface Props { part: 'note' | 'section' }
