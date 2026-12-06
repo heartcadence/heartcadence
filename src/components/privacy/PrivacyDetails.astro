@@ -23,7 +23,7 @@ const analyticsOn = cfg.enabled;
       {analyticsOn && cfg.posthog && <li><strong>PostHog:</strong> site analytics, only if analytics are on for you (see "Analytics and your choices").</li>}
     </ul>
     <p>
-      These providers act for us and may use the information only to provide their service to us. We do not give your information to anyone else, except where the law requires it.
+      Each provider handles the information under its own terms and privacy policy. We do not give your information to anyone else, except where the law requires it. [CONFIRM: Jason and counsel check the provider terms (for example whether a provider may use security signals for its own purposes) before we say more about how they may use it.]
     </p>
   </>
 )}
@@ -62,16 +62,20 @@ const analyticsOn = cfg.enabled;
     <ul>
       <li><code>theme</code>: your light or dark mode choice. It stays on your device.</li>
       {analyticsOn && <li><code>hci_consent_v1</code>: your analytics choice and when you made it. It stays on your device and is not sent to us.</li>}
-      {analyticsOn && <li><code>hci_region_v1</code>: whether you are in a place where we ask before turning analytics on. It is kept for 24 hours (10 minutes if the check failed).</li>}
-      {analyticsOn && cfg.posthog && <li>PostHog: an anonymous identifier and related settings, created only if analytics are on for you. The tool also keeps a local copy of recent campaign details from the address you arrived on. That copy is not sent anywhere.</li>}
+      {analyticsOn && <li><code>hci_region_v1</code>: whether you are in a place where we ask before turning analytics on. The answer is reused for 24 hours (10 minutes if the check failed), then checked again.</li>}
+      {analyticsOn && cfg.posthog && <li>PostHog: an anonymous identifier and related settings, created only if analytics are on for you. Campaign details in the address you arrive on (the <code>utm_</code> fields) are sent with your page views. Advertiser click identifiers are removed before anything is sent, though the tool keeps its own local copy of them, which is never sent.</li>}
       {bookingOn && <li>Cloudflare Turnstile may keep a small item in local storage to tell people from programs [CONFIRM: Rory checks Cloudflare's Turnstile privacy addendum for what it stores, then states it here].</li>}
     </ul>
     {cfg.gtmId && <p>Google Tag Manager, once loaded, can start other tools that set cookies or storage. We will list each tag here before we use it [CONFIRM: Jason lists the tags in the container, or confirms there are none].</p>}
 
+    <p>
+      Cloudflare, which hosts the site, may also count visits with its own Web Analytics, which is separate from our other tools [CONFIRM: Jason says whether Cloudflare Web Analytics is switched on and what it stores; cite Cloudflare's own page].
+    </p>
+
     {!analyticsOn && (
       <>
         <h2>Do Not Track and Global Privacy Control</h2>
-        <p>This site does not track you across other sites or build a profile of your visits, so there is nothing for these browser signals to switch off.</p>
+        <p>We do not run analytics tools on this site while analytics are switched off, so we have nothing to turn off when your browser sends one of these signals.</p>
       </>
     )}
 
