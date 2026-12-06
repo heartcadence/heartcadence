@@ -4,7 +4,7 @@
 // Data flow, failure behaviour and the consent rules: docs/integrations/analytics-consent.md.
 //
 // Settings reach the browser script through a JSON blob, not define:vars: define:vars makes the script
-// unprocessed and its imports then fail silently in the browser (lesson P-2).
+// unprocessed and its imports then fail silently in the browser.
 import { analytics } from '../../lib/analytics-config';
 
 const cfg = analytics();

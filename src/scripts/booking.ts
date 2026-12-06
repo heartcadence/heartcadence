@@ -1,4 +1,4 @@
-// Booking flow engine (feature B5). Steps, in the same order as the cxstrategyhub funnel with an empty payment slot:
+// Booking flow engine. Steps, with no payment step:
 //   1 About your call (questions)  2 Your details + promotion acknowledgement  3 Pick a time  4 Booked
 // Talks to /api/booking/slots and /api/booking/create. Keeps everything in memory only: nothing is stored in the browser.
 // track('booking_confirmed') fires only after the server has said the booking is confirmed.

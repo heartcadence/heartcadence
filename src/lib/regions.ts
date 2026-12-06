@@ -3,7 +3,7 @@
 // One list, used only by the /api/geo function, which tells the browser whether to ask before loading analytics.
 // The Google Consent Mode default does not read it: it starts as "denied" for everyone.
 //
-// This list is a technical reading of a legal question. It has not been reviewed by a lawyer: Jason and his
+// This list is a technical reading of a legal question. It has not been reviewed by a lawyer: the owner and
 // counsel own it. Starting list: Quebec Law 25, the GDPR and UK GDPR, the Swiss FADP, plus Colombia and Nigeria.
 
 export const RESTRICTED_REGIONS: readonly string[] = [

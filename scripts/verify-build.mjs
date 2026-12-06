@@ -88,7 +88,7 @@ for (const file of html) {
   if (count !== 1) fail(`${rel(file)} has ${count} canonical links (expected 1).`);
 }
 
-// 4. Scorecards stay hidden until the launch task (KB-165): noindex on the page, absent from the sitemap.
+// 4. Scorecards stay hidden until launch: noindex on the page, absent from the sitemap.
 // Remove this check, and the sitemap filter in astro.config.mjs, when the scorecards launch.
 for (const file of html.filter((f) => rel(f).startsWith('scorecards/'))) {
   if (!/<meta[^>]*name="robots"[^>]*noindex/.test(readFileSync(file, 'utf8'))) fail(`${rel(file)} is missing noindex.`);

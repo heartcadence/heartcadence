@@ -9,7 +9,8 @@ Read this before any push or pull request. It is short on purpose.
 - Contributors and AI sessions never push to `main` or `dev`, never force-push, and never merge. Only the maintainer merges and promotes.
 
 ## Rules that save money and trouble
-- **Every push to any branch is a Cloudflare Pages build.** The free plan has 500 a month. Work locally, push once when finished, and keep fix pushes to about five per PR. Opening a PR costs no build. GitHub Actions runs (see `.github/workflows/ci.yml`) are separate and free on a public repository.
+- **A push to any branch is a Cloudflare Pages build, unless it changes only skipped paths.** The free plan has 500 a month. The project's build watch paths leave out `docs/`, `.github/`, `tests/` and `README.md`. Work locally, push once when finished, and keep fix pushes to about five per PR. Opening a PR costs no build. GitHub Actions runs (see `.github/workflows/ci.yml`) are separate and free on a public repository.
+- **To skip a build on purpose, start the commit or squash title with `[CF-Pages-Skip]`.** Use it only when the built site does not change. Do not use `[skip ci]`, `[ci skip]` or similar tags: GitHub Actions skips its checks for those too, so a required check stays Pending.
 - **The default branch is `main`, not `dev`.** Always open PRs with `gh pr create --base dev`. A PR opened without `--base dev` targets production.
 - **The repository is public.** Never commit secrets, `.env` or `.dev.vars` files, account ids, personal file paths, private repository names, lead data or private business details.
 - **Stage named files only** (`git add path/to/file`). Never `git add .`, `git add -A` or `git add docs/`.

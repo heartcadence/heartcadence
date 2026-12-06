@@ -17,7 +17,7 @@ export async function getPublishedPosts(): Promise<Post[]> {
 
 export const postPath = (post: Post): string => `/blog/${post.id}/`;
 
-// Dates in files are midnight UTC, so format in UTC or the day can shift (lesson P-10).
+// Dates in files are midnight UTC, so format in UTC or the day can shift.
 export const formatDate = (date: Date): string =>
   date.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 

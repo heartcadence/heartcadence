@@ -1,5 +1,4 @@
 // Builds the Content-Security-Policy (CSP) header for the built site.
-// A CSP tells the browser which hosts a page may load scripts from and send data to.
 //
 // Rules this file keeps:
 //  - ONE CSP per path. Browsers enforce every policy they are sent, and Cloudflare joins repeated headers with

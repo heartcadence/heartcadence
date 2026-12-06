@@ -1,6 +1,6 @@
 // Plain-text Gmail send for booking emails.
 // KNOWN TEMPORARY DUPLICATION: functions/api/scorecard.ts has its own sendGmail(), and the plan is to move that to
-// src/lib/server/gmail.ts once Jason's scorecard work lands. This copy is smaller (text only, no attachments) and lives
+// src/lib/server/gmail.ts once the scorecard work lands. This copy is smaller (text only, no attachments) and lives
 // inside the booking feature so booking does not wait on, or edit, that file. When the shared helper exists, delete this
 // file and import the shared one. Recorded in docs/integrations/booking.md.
 import { GMAIL_SEND_URL } from './config.ts';

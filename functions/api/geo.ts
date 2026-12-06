@@ -4,8 +4,8 @@
 // because every call counts against the shared 100,000 requests a day (docs/free-tier-guardrails.md).
 //
 // The answer is one yes/no (restricted). The list of regions lives in src/lib/regions.ts.
-// [CONFIRM] request.cf.regionCode on Pages Functions is not documented in the project notebook. Until it has been
-// seen on a real preview, a Canadian visitor with no region is treated as restricted (see isRestricted).
+// Until request.cf.regionCode has been seen on a real preview, a Canadian visitor with no region is treated as
+// restricted (see isRestricted and docs/open-decisions.md).
 //
 // _headers does not apply to Function responses (verified 2026-12-04), so the security headers are set here.
 // This endpoint is deployed whether or not the analytics switch is on; with the switch off nothing calls it.

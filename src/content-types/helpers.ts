@@ -3,7 +3,7 @@ import { z } from 'astro/zod';
 
 // A text editor or CMS can save a cleared optional field as '' instead of leaving it out.
 // Treat '' as "not set" so an emptied field never fails the build.
-// Generic on purpose: a helper typed as a loose Zod shape would erase the field types (lesson P-9).
+// Generic on purpose: a helper typed as a loose Zod shape would erase the field types.
 export const optional = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
@@ -24,5 +24,5 @@ export const kebab = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use small letters, numbers and single hyphens, for example "certificate-keys"');
 
-// Dates in files are written as 2026-12-05. They are read as midnight UTC, so show them with timeZone: 'UTC' (lesson P-10).
+// Dates in files are written as 2026-12-05. They are read as midnight UTC, so show them with timeZone: 'UTC'.
 export const fileDate = z.coerce.date();

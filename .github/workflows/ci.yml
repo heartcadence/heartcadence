@@ -93,7 +93,7 @@ jobs:
       - run: npm run build
       # Fails if a switch is set but did not change the build (for example a junk key quietly turning a feature off).
       - run: node scripts/check-flags-built.mjs
-      # Draft privacy wording still carries [CONFIRM] marks until Jason approves it. They are allowed here so a pull
+      # Draft privacy wording still carries [CONFIRM] marks until the owner approves it. They are allowed here so a pull
       # request into dev does not go red for a reason that only matters at launch. Every other check stays strict.
       - run: node scripts/verify-build.mjs
         env:
@@ -103,7 +103,7 @@ jobs:
       # 2. a build as the Cloudflare production branch, which makes the booking wording guard fire.
       # Both only report for now (continue-on-error). Blocking them would stop every promotion to main until the
       # wording is approved, because this job forces the switches on. Remove continue-on-error from both steps when
-      # the switches are about to be turned on in Production (Rory's decision).
+      # the switches are about to be turned on in Production (the maintainer's decision).
       - name: Launch gate 1 (main only, report only) - draft wording
         if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
         continue-on-error: true
