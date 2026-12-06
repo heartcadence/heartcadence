@@ -2,11 +2,10 @@
 // The privacy-page list item for booking, shown only when PUBLIC_FEATURE_BOOKING is on (see privacy.astro).
 // DRAFT for Jason to approve. A Production build with the booking switch on fails until BOOKING_COPY.privacyApproved is true.
 // Open points, none of them shown to visitors:
-//  [CONFIRM] where the new booking database sits (the scorecard one is in eastern North America); no location is claimed here.
+//  Location: bookings share the scorecard database (PR #23, eastern North America, verified in the D1 settings); stated once in PrivacyDetails with a [CONFIRM] until the Preview check passes.
 //  [CONFIRM] what Cloudflare Turnstile processes and stores; cite Cloudflare's own page before approving.
 //  [CONFIRM] the retention periods (24 months after the call, coded IP 30 days) match functions/_lib/booking/config.ts.
 //  IP wording matches the keyed hash (HMAC, BOOKING_IP_SECRET, PR #21): without the secret no IP is stored at all. Keep the 'without that key' qualifier.
-//  [CONFIRM] the booking database location: a pending change moves the bookings table into the scorecard database (eastern North America); update PrivacyDetails 'Where your information is stored' when it merges.
 //  [CONFIRM] the invitation Google sends comes from the calendar the event is on.
 ---
 <li>
