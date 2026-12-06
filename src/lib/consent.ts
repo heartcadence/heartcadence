@@ -13,12 +13,22 @@ export interface ConsentState {
   implied?: boolean;
 }
 
+// True when the browser sends Global Privacy Control or Do Not Track.
+export function privacySignal(): boolean {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; doNotTrack?: string | null };
+  const dnt = [nav.doNotTrack, (window as unknown as { doNotTrack?: string | null }).doNotTrack].some((v) => v === '1' || v === 'yes');
+  return nav.globalPrivacyControl === true || dnt;
+}
+
 export function readConsent(): ConsentState | null {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as Partial<ConsentState>;
     if (typeof v.analytics !== 'boolean') return null;
+    // A choice made by default (implied) does not outlast a privacy signal: it reads as no choice, so every reader
+    // (loaders, event sink, landing pages) agrees and the visitor is asked. A choice made by clicking stands.
+    if (v.implied && privacySignal()) return null;
     return { analytics: v.analytics, updatedAt: String(v.updatedAt ?? ''), ...(v.implied ? { implied: true } : {}) };
   } catch {
     return null;
