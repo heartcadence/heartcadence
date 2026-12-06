@@ -6,3 +6,16 @@ GMAIL_CLIENT_SECRET=dummy-client-secret
 GMAIL_REFRESH_TOKEN=dummy-refresh-token
 GMAIL_SENDER=sender@example.invalid
 NOTIFY_TO=notify@example.invalid
+
+# --- Booking: dummy values only, see docs/integrations/booking.md ---
+PUBLIC_FEATURE_BOOKING=true
+GOOGLE_CALENDAR_ID=calendar@example.invalid
+# Cloudflare's published always-pass Turnstile test keys (not secrets)
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+BOOKING_NOTIFY_TO=notify@example.invalid
+# Optional: name the host and extra calendars that also block times (one host only for now). Unset = one host "default".
+# BOOKING_HOSTS=[{"id":"host-a","calendarId":"calendar@example.invalid","notifyTo":"notify@example.invalid","busyCalendarIds":[]}]
+BOOKING_TEST_LABEL=[TEST]
+# Secret for the coded IP address. Dummy value here; the real one is a random value set only in Pages settings.
+BOOKING_IP_SECRET=dummy-ip-secret-for-tests-only

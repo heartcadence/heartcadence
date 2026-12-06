@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../PageHeader.astro';
+import CtaBand from '../CtaBand.astro';
+import { formatDate, isoDay, postPath, readingMinutes, type Post } from '../../lib/blog';
+
+interface Props { posts: Post[] }
+const { posts } = Astro.props;
+---
+<Base title="Articles on technology and Government contracts" noindex={posts.length === 0} description="Plain-language articles from Heart Cadence Inc. on technology, customer experience and working with Government.">
+  <PageHeader
+    eyebrow="Blog"
+    title="Articles on technology and Government contracts"
+    intro="Plain-language articles on technology, customer experience and working with Government."
+  />
+
+  <section class="container-site" aria-labelledby="articles-heading">
+    <h2 id="articles-heading" class="sr-only">All articles</h2>
+    {posts.length === 0
+      ? <p>No articles yet. Check back soon.</p>
+      : (
+        <ul class="post-list">
+          {posts.map((post) => (
+            <li class="post-card card-hover">
+              <h3><a href={postPath(post)}>{post.data.title}</a></h3>
+              {post.data.draft && <p class="post-draft">Draft: shown in the local preview only, never published.</p>}
+              <p class="post-meta">
+                <time datetime={isoDay(post.data.publishedDate)}>{formatDate(post.data.publishedDate)}</time>
+                <span aria-hidden="true"> · </span>{readingMinutes(post.body)} min read
+              </p>
+              <p>{post.data.description}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+  </section>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .post-list { display: grid; gap: 1rem; max-width: 46rem; }
+  .post-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.5rem; }
+  .post-card h3 { font-size: 1.25rem; }
+  .post-card h3 a { text-decoration: none; color: var(--heading); }
+  .post-card h3 a:hover { color: var(--link); text-decoration: underline; }
+  .post-meta { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--text-muted); }
+  .post-card p:last-child { margin-top: 0.75rem; }
+  .post-draft { margin-top: 0.5rem; font-weight: 600; color: var(--heading); }
+</style>

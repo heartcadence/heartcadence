@@ -2,6 +2,10 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { SITE } from '../site';
+// --- booking: labelled block. With PUBLIC_FEATURE_BOOKING not exactly "true", nothing below changes the page. ---
+// Same rule as featureOn('BOOKING') in src/lib/flags.ts (exactly "true"), but written out in full: only a literal lets the build drop the branch when the switch is off. Loaded only when it is on, so with it off the booking styles and script are not part of this page at all.
+const BookingFlow = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true' ? (await import('../components/booking/BookingFlow.astro')).default : null;
+// --- end booking ---
 
 const hasBooking = Boolean(SITE.bookingUrl);
 ---
@@ -13,6 +17,7 @@ const hasBooking = Boolean(SITE.bookingUrl);
   />
 
   <div class="container-site grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+    {BookingFlow ? <BookingFlow /> : (
     <section class="rounded-[var(--radius-md)] bg-surface border border-border p-6 md:p-8">
       <h2 class="text-2xl">Choose a time</h2>
       {hasBooking ? (
@@ -28,6 +33,7 @@ const hasBooking = Boolean(SITE.bookingUrl);
       )}
       <p class="mt-6 text-[0.9375rem] text-text-muted">Calls are in English. Booking is handled by Google Calendar. See our <a href="/privacy/">privacy policy</a>.</p>
     </section>
+    )}
 
     <section class="rounded-[var(--radius-md)] border border-border p-6 md:p-8">
       <h2 class="text-2xl">What to expect</h2>

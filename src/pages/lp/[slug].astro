@@ -1,0 +1,13 @@
+---
+// Ad landing pages at /lp/<file name>/. With PUBLIC_FEATURE_LANDING off, getStaticPaths returns nothing and no page is built.
+import LandingPage from '../../components/landing/LandingPage.astro';
+import { getLandingPages } from '../../lib/landing';
+
+export async function getStaticPaths() {
+  const pages = await getLandingPages();
+  return pages.map((page) => ({ params: { slug: page.id }, props: { page } }));
+}
+
+const { page } = Astro.props;
+---
+<LandingPage page={page} />

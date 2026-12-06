@@ -5,7 +5,7 @@ A small Cloudflare Worker for the monthly heartcadence.com visitor report.
 - On the 1st of each month (06:00 UTC), it reads last month's numbers from Cloudflare
   Web Analytics and saves them to the D1 database `hci-web-stats`, table `monthly_stats`.
 - A Claude scheduled task reads that row later the same morning and emails the report
-  to jmcewan@heartcadence.com.
+  to the owner's mailbox.
 - It has no public address and does not change the website.
 
 This folder is separate from the website. The Cloudflare Pages build ignores it.

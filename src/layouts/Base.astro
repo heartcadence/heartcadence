@@ -5,12 +5,16 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import StructuredData from '../components/StructuredData.astro';
 import { SITE } from '../site';
+// BEGIN analytics
+import Analytics from '../components/analytics/Analytics.astro'; // an empty stand-in when the switch is off: src/integrations/analytics.ts
+import { analytics } from '../lib/analytics-config';
+// END analytics
 
 interface Props {
   title: string;
   description?: string;
   lang?: 'en' | 'fr';
-  noindex?: boolean; // keep a page out of search results (scorecards until launch, KB-165)
+  noindex?: boolean; // keep a page out of search results (scorecards until launch)
   // BEGIN seo-seams
   ogImage?: string; // path on this site (/images/x.png) or a full https URL; default is the logo
   ogImageAlt?: string; // describes the image for people who cannot see it
@@ -18,6 +22,10 @@ interface Props {
   publishedTime?: string; // ISO date, used only when ogType is 'article'
   modifiedTime?: string; // ISO date, used only when ogType is 'article'
   // END seo-seams
+  canonicalUrl?: string; // BEGIN blog: only for a post first published elsewhere; END blog
+  // BEGIN landing
+  variant?: 'standard' | 'focused'; // 'focused' simplifies the header for ad landing pages
+  // END landing
 }
 
 const { title, description = SITE.description, lang = 'en', noindex = false } = Astro.props;
@@ -25,8 +33,13 @@ const { title, description = SITE.description, lang = 'en', noindex = false } = 
 const { ogImage, ogImageAlt, ogType = 'website', publishedTime, modifiedTime } = Astro.props;
 const ogImageUrl = new URL(ogImage ?? '/images/heart-cadence-logo.png', SITE.url).href;
 // END seo-seams
+// BEGIN analytics
+const analyticsOn = analytics().enabled;
+// END analytics
 const fullTitle = Astro.url.pathname === '/' ? `${SITE.name} | Technology and customer experience for Canadian businesses` : `${title} | ${SITE.name}`;
-const canonical = new URL(Astro.url.pathname, SITE.url).href;
+// BEGIN blog
+const canonical = Astro.props.canonicalUrl ?? new URL(Astro.url.pathname, SITE.url).href;
+// END blog
 // Only the English home page and /fr/ are translations of each other.
 // Other pages have no French version, so they get no hreflang tags.
 const currentPath = Astro.url.pathname;
@@ -74,10 +87,15 @@ const hasTranslation = currentPath === '/' || currentPath === '/fr/' || currentP
   </head>
   <body class="min-h-screen flex flex-col">
     <a class="skip-link" href="#main">{lang === 'fr' ? 'Passer au contenu' : 'Skip to content'}</a>
-    <Header lang={lang} />
+    {/* BEGIN landing */}
+    <Header lang={lang} variant={Astro.props.variant} />
+    {/* END landing */}
     <main id="main" class="flex-1">
       <slot />
     </main>
     <Footer lang={lang} />
+    {/* BEGIN analytics */}
+    {analyticsOn && <Analytics />}
+    {/* END analytics */}
   </body>
 </html>

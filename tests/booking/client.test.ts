@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setTrackSink, track } from '../../src/lib/track.ts';
+import { assertBookingCopyReady } from '../../src/data/bookingCopy.ts';
+import { bookingQuestionsAreFinal } from '../../src/data/bookingQuestions.ts';
+import booking from '../../src/headers/booking.ts';
+
+test('booking_confirmed passes track() with plain properties only, and does nothing without a sink', () => {
+  const seen: any[] = [];
+  track('booking_confirmed', { hours_ahead: 30 }); // no sink yet: dropped
+  setTrackSink((e, p) => seen.push([e, p]));
+  track('booking_confirmed', { hours_ahead: 30, lang: 'en', email: 'x@example.invalid', name: 'Nope' });
+  setTrackSink(null);
+  assert.deepEqual(seen, [['booking_confirmed', { hours_ahead: 30, lang: 'en' }]]);
+});
+
+test('the placeholder guard fails a production build with the switch on, and only that', () => {
+  assert.throws(() => assertBookingCopyReady(true, bookingQuestionsAreFinal(), 'main'), /unapproved/);
+  assert.doesNotThrow(() => assertBookingCopyReady(true, false, 'dev'), 'preview builds are not blocked');
+  assert.doesNotThrow(() => assertBookingCopyReady(false, false, 'main'), 'switch off is never blocked');
+  assert.doesNotThrow(() => assertBookingCopyReady(true, false, undefined), 'local builds are not blocked');
+  assert.throws(() => assertBookingCopyReady(true, true, 'main', false), /privacy paragraph/, 'unapproved privacy wording also blocks Production');
+});
+
+test('Turnstile hosts are added to the CSP only when the switch is on and a site key is set', () => {
+  assert.deepEqual(booking.sources({}), {});
+  assert.deepEqual(booking.sources({ PUBLIC_FEATURE_BOOKING: 'true' }), {});
+  assert.deepEqual(booking.sources({ PUBLIC_FEATURE_BOOKING: 'yes', PUBLIC_TURNSTILE_SITE_KEY: 'k' }), {});
+  const on = booking.sources({ PUBLIC_FEATURE_BOOKING: 'true', PUBLIC_TURNSTILE_SITE_KEY: 'k' });
+  assert.deepEqual(on['script-src'], ['https://challenges.cloudflare.com']);
+  assert.deepEqual(on['frame-src'], [`'self'`, 'https://challenges.cloudflare.com']);
+});

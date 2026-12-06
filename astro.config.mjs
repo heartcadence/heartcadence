@@ -2,6 +2,11 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+import { headersIntegration } from './src/integrations/headers.ts';
+// BEGIN blog
+import { blogSerialize } from './src/lib/blog-dates.mjs';
+// END blog
+import { analyticsIntegration } from './src/integrations/analytics.ts';
 
 export default defineConfig({
   site: 'https://heartcadence.com',
@@ -11,8 +16,14 @@ export default defineConfig({
     locales: ['en', 'fr'],
     routing: { prefixDefaultLocale: false },
   },
-  // Scorecards stay out of the sitemap until launch (KB-165). Remove the filter then.
+  // Scorecards stay out of the sitemap until launch. Remove the filter then.
   // No lastmod: it was the build time for every URL, which tells search engines nothing. Real dates come with the blog.
-  integrations: [sitemap({ filter: (page) => !page.includes('/scorecards/') })],
+  // One integration per line, so a feature adds or removes a single line.
+  integrations: [
+    // blog: real lastmod for blog pages only (src/lib/blog-dates.mjs); other URLs are untouched
+    sitemap({ filter: (page) => !page.includes('/scorecards/') && !page.includes('/lp/'), serialize: blogSerialize() }), // landing: ad pages are never listed in the sitemap
+    headersIntegration(),
+    analyticsIntegration(),
+  ],
   vite: { plugins: [tailwindcss()] },
 });

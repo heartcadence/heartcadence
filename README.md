@@ -1,65 +1,54 @@
 # heartcadence.com
 
-The website for Heart Cadence Inc. Built with Astro and Tailwind CSS, hosted on Cloudflare Pages.
+The website for Heart Cadence Inc., which helps Canadian businesses choose and run their phone, contact centre, network, security and service desk tools. An Astro site, built ahead of time, on Cloudflare Pages, with a few Pages Functions for the scorecard, booking and a region check. Everything runs on free tiers.
 
-## Run it on your computer
+**Stack:** Astro 7 (pre-built pages), Tailwind 4, TypeScript, Cloudflare Pages Functions, D1 (SQLite), Gmail and Google Calendar APIs, Cloudflare Turnstile, PostHog (consent-gated).
 
-You need Node.js 22.23.4 or newer.
+## Quick start
+Use the Node version in `.nvmrc` (Astro refuses older Node 22 releases).
 
 ```
-npm install
-npm run dev
+npm ci
+npm run dev        # http://localhost:4321
+npm run build      # writes dist/
+node scripts/verify-build.mjs   # checks dist/: headers, canonicals, no secrets
+npm run test:booking
+npm run test:analytics
 ```
 
-Then open http://localhost:4321.
+`npx astro check` reports one known type error in `src/scripts/scorecard.ts`; CI lists it without failing. To try the Functions locally, copy `.dev.vars.example` to `.dev.vars` (dummy values only) and see "Run the tests" in [`docs/integrations/booking.md`](docs/integrations/booking.md).
 
-## Settings
-
-Copy `.env.example` to `.env` and fill in:
-
-- `PUBLIC_BOOKING_URL`: the booking page link from your Google Calendar appointment schedule. Until it is set, the Book a call page asks visitors to email instead.
-
-Company facts (email, PBN, location) live in `src/site.ts`. Change them there, not on each page.
-
-## Deploy to Cloudflare Pages
-
-1. Put this folder in a GitHub repository.
-2. In Cloudflare, go to Workers and Pages, then Create, then Pages, then connect the repository.
-3. Framework preset: Astro. Build command: `npm run build`. Output folder: `dist`.
-4. Add `PUBLIC_BOOKING_URL` under Settings, then Environment variables.
-5. Add the custom domain heartcadence.com.
-
-## Where things are
-
+## Repo map
 | Path | What |
 | --- | --- |
-| `src/pages/` | One file per page. `fr/index.astro` is the French summary. |
-| `src/styles/theme.css` | Colours for light and dark mode, fonts, buttons. |
-| `src/components/` | Header, footer, theme toggle, shared blocks. |
-| `public/` | Logos and favicons. |
+| `src/pages/`, `src/components/`, `src/layouts/` | Pages and shared blocks. Company facts live in `src/site.ts`. |
+| `src/content/` | Blog posts and landing pages (Markdown, checked by `scripts/check-content*.mjs`). |
+| `src/lib/`, `src/headers/` | Feature flags, consent logic, and the Content Security Policy (CSP) generator. |
+| `functions/` | Pages Functions: `api/scorecard.ts`, `api/geo.ts`, `api/booking/*`, logic in `_lib/booking/`. |
+| `migrations/` | D1 schema and retention SQL, run by hand. |
+| `tests/` | Booking and analytics tests. |
+| `workers/web-stats/`, `tools/` | A separate reporting Worker and offline helper scripts. |
 
-## Brand rules for copy
+## Feature flags
+Features are off by default. Only the exact text `true` turns one on. Set them in Cloudflare Pages settings (Production and Preview are separate), then rebuild.
 
-No em-dashes. No exclamation marks. No "unlock," "seamless," "leverage," or "empower." Never promise wins or suggest government connections. Never publish pricing, success-fee or commission language without Jason's approval (no lawyer review, decision Dec 3, 2026).
-
-## Scorecards
-
-Pages at `/scorecards/<slug>/`. Content: `src/data/scorecards.ts`. Engine: `src/scripts/scorecard.ts`.
-Submissions go to `functions/api/scorecard.ts` (a Cloudflare Pages Function), which saves them to D1
-and emails a lead notice through the Gmail API.
-
-D1 databases (schema in `migrations/scorecards/`): `hci-scorecards` for Production, `hci-scorecards-dev` for Preview.
-
-Cloudflare Pages settings (set Production and Preview separately):
-
-| Name | Type | Value |
+| Flag | Feature | Read |
 | --- | --- | --- |
-| `DB` | D1 binding | `hci-scorecards` (Production) or `hci-scorecards-dev` (Preview) |
-| `GMAIL_CLIENT_ID` | Secret | Google OAuth client ID |
-| `GMAIL_CLIENT_SECRET` | Secret | Google OAuth client secret |
-| `GMAIL_REFRESH_TOKEN` | Secret | Refresh token for the sending mailbox, scope `https://www.googleapis.com/auth/gmail.send` |
-| `GMAIL_SENDER` | Variable | The mailbox that sends the notice |
-| `NOTIFY_TO` | Variable | Where lead notices go |
+| `PUBLIC_FEATURE_BOOKING` | On-site booking (`/book-a-call/`, `/api/booking/*`) | Build time and run time |
+| `PUBLIC_FEATURE_ANALYTICS` | Consent-gated PostHog and Google Tag Manager; needs a vendor key too | Build time |
+| `PUBLIC_FEATURE_BLOG` | Blog pages from `src/content/blog/` | Build time |
+| `PUBLIC_FEATURE_LANDING` | Ad landing pages from `src/content/landing/` | Build time |
 
-If the Gmail settings are missing, submissions are still saved, with `emailed = 0` and the reason in `email_error`.
-Scorecard pages are `noindex` and left out of the sitemap until launch (KB-165).
+With a flag off, the built pages are identical to a build without the feature. `PUBLIC_BOOKING_URL` is separate: an optional override of the Google Calendar link that `/book-a-call/` shows when on-site booking is off (default in `src/site.ts`). Settings for each feature are listed in its page under [`docs/integrations/`](docs/integrations/).
+
+## How releases work
+Work happens on `feat/*` or `chore/*` branches and goes into `dev` by pull request. The maintainer squash-merges, then promotes `dev` to `main`, which is what Production builds. A flag-off merge does not change the live site. To undo a pull request on `dev`, use GitHub's Revert button or `git revert <commit>`. To undo a promotion on `main`, use `git revert -m 1 <merge-commit>`. Details and the pre-push checklist: [`docs/release.md`](docs/release.md).
+
+## Free-tier limits
+The free Pages plan allows 500 builds a month, and every push to any branch is a build unless it changes only docs, tests, CI files or this README (see [`docs/release.md`](docs/release.md)). Functions share 100,000 requests a day, so the region check runs once per new visitor, not once per page view. See [`docs/free-tier-guardrails.md`](docs/free-tier-guardrails.md).
+
+## Docs
+[`docs/architecture.md`](docs/architecture.md) (how it fits together) · [`docs/decisions/`](docs/decisions/) (why) · [`docs/security.md`](docs/security.md) (controls and reporting) · [`docs/integrations/`](docs/integrations/) (data flows) · [`docs/editing-content.md`](docs/editing-content.md) and [`docs/content-rules.md`](docs/content-rules.md) (writing) · [`docs/lessons.md`](docs/lessons.md).
+
+## Copy rules
+Canadian spelling, no em dashes, no exclamation marks, no promises of results. Full rules: [`docs/content-rules.md`](docs/content-rules.md).
