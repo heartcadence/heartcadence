@@ -1,5 +1,5 @@
 -- Bookings: record which host a booking belongs to, and make the double-booking guard per host.
--- Run ONCE per database, after 0001_init.sql (the ALTER below cannot be repeated). Same procedure as 0001:
+-- Run ONCE per database, after 0001_init.sql (the ALTER below cannot be repeated). Never run 0001 again afterwards. Same procedure as 0001:
 --   wrangler d1 execute <database> --remote --file migrations/booking/0002_host.sql   (or paste into the dashboard console)
 -- Existing rows get host 'default', which is the one host used until BOOKING_HOSTS is set.
 -- With one host the new index behaves exactly like the old one: one active booking per start time.
