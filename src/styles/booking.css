@@ -1,0 +1,58 @@
+/* Booking flow (feature B5). Uses the site theme tokens, so it works in light and dark mode.
+   Plain class names (bk-*) on purpose: nothing here is a Tailwind utility, so with the booking switch off the site's CSS does not change. */
+
+.bk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: clamp(1.25rem, 4vw, 2rem); }
+.bk-card h2 { font-size: clamp(1.5rem, 3vw, 1.875rem); }
+.bk-card h2:focus { outline: none; }
+.bk-lead { color: var(--text-muted); margin: 0.5rem 0 1.25rem; }
+.bk-small { font-size: 0.9375rem; color: var(--text-muted); }
+.bk-screen { animation: bk-in 0.25s ease-out; }
+@keyframes bk-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.bk-draft { margin: 0 0 1rem; padding: 0.625rem 0.875rem; border: 1px dashed var(--control-border); border-radius: var(--radius-sm); font-size: 0.9375rem; color: var(--text-muted); }
+
+/* Progress */
+.bk-steps { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; margin: 0 0 1.25rem; padding: 0; list-style: none; font-size: 0.9375rem; color: var(--text-muted); }
+.bk-steps li { display: flex; align-items: center; gap: 0.5rem; }
+.bk-steps li > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1.5px solid var(--control-border); border-radius: 50%; font-size: 0.8125rem; font-weight: 600; }
+.bk-steps li[aria-current="step"] { color: var(--heading); font-weight: 600; }
+.bk-steps li[aria-current="step"] > span { background: var(--button-bg); border-color: var(--button-bg); color: var(--button-text); }
+.bk-steps li[data-done="true"] > span { border-color: var(--accent); color: var(--accent); }
+
+/* Fields */
+.bk-field { margin-bottom: 1.125rem; }
+.bk-card label { display: block; font-weight: 600; color: var(--heading); margin-bottom: 0.375rem; }
+.bk-help { display: block; font-weight: 400; font-size: 0.9375rem; color: var(--text-muted); }
+.bk-card input[type="text"], .bk-card input[type="email"], .bk-card textarea, .bk-card select { width: 100%; font: inherit; font-size: 1rem; padding: 0.75rem 0.875rem; color: var(--text); background: var(--surface); border: 1.5px solid var(--control-border); border-radius: var(--radius-sm); }
+.bk-card textarea { min-height: 6rem; resize: vertical; }
+.bk-card [aria-invalid="true"] { border-color: var(--link); }
+.bk-err { font-size: 0.9375rem; color: var(--link); margin: 0.25rem 0 0; min-height: 1.25em; }
+.bk-card .bk-check { display: flex; gap: 0.75rem; align-items: flex-start; font-weight: 400; color: var(--text); cursor: pointer; }
+.bk-check input { flex: none; width: 1.375rem; height: 1.375rem; margin-top: 0.125rem; accent-color: var(--button-bg); }
+.bk-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Promotion panel: the place where a payment step would sit. */
+.bk-promo { background: var(--surface-alt); border-radius: var(--radius-md); padding: 1rem 1.125rem; margin: 0.5rem 0 1rem; }
+.bk-promo h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
+.bk-promo s { color: var(--text-muted); }
+.bk-promo strong { color: var(--heading); margin-left: 0.5rem; }
+.bk-promo p { margin: 0.5rem 0 0.875rem; }
+
+/* Time picker */
+.bk-days { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.bk-day, .bk-time { min-height: 44px; padding: 0.5rem 0.875rem; font: inherit; color: var(--text); background: var(--surface); border: 1.5px solid var(--control-border); border-radius: var(--radius-sm); cursor: pointer; }
+.bk-day:hover, .bk-time:hover { background: var(--surface-alt); border-color: var(--heading); }
+.bk-day[aria-pressed="true"], .bk-time[aria-pressed="true"] { border-color: var(--link); background: var(--surface-alt); box-shadow: inset 0 0 0 1.5px var(--link); font-weight: 600; }
+.bk-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.bk-chosen { margin: 0 0 1rem; font-weight: 600; color: var(--heading); min-height: 1.5em; }
+.bk-turnstile { min-height: 65px; margin: 0 0 1rem; }
+
+.bk-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1.25rem; }
+.bk-card button[disabled] { opacity: 0.55; cursor: not-allowed; }
+.bk-alert { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1.5px solid var(--link); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); }
+
+/* Confirmation */
+.bk-done { display: grid; gap: 0.75rem; }
+.bk-when { font-family: var(--font-serif); font-size: clamp(1.25rem, 3vw, 1.625rem); color: var(--heading); margin: 0; }
+
+@media (prefers-reduced-motion: reduce) { .bk-screen { animation: none; } }

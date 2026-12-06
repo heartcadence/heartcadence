@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test:booking": "node --test --test-concurrency=1 \"tests/booking/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",
