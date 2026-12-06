@@ -41,6 +41,8 @@ if (dataEl && app) {
     day: '',
     slot: '',
     token: '',
+    // Random key for this booking, kept in memory only. It is sent with every attempt so a retry finds its own booking.
+    retryKey: '',
     busy: false,
     tracked: false,
     confirmed: null as Confirmed | null,
@@ -264,6 +266,7 @@ if (dataEl && app) {
     if (!S.slot) { $('#e-slot')!.textContent = 'Pick a time.'; return; }
     if (!S.token) { $('#e-turnstile')!.textContent = copy.errors.robot; return; }
     const btn = $<HTMLButtonElement>('#bk-book')!;
+    if (!S.retryKey) { const b = crypto.getRandomValues(new Uint8Array(16)); S.retryKey = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     S.busy = true; btn.disabled = true; btn.textContent = 'Booking...';
     let status = 0;
     let out: Record<string, any> = {};
@@ -271,7 +274,7 @@ if (dataEl && app) {
       const res = await fetch('/api/booking/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: S.answers, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website }),
+        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: S.answers, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website, retryKey: S.retryKey }),
       });
       status = res.status;
       out = await res.json().catch(() => ({}));
@@ -282,6 +285,7 @@ if (dataEl && app) {
 
     if (status === 200 && out.ok) {
       S.confirmed = out as unknown as Confirmed;
+      S.retryKey = ''; // a booking made later on this page is a new booking
       S.step = 3;
       renderDone();
       if (!S.tracked) {

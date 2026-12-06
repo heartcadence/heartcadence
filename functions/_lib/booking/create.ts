@@ -2,11 +2,12 @@
 //
 // Order matters (each step is there for a reason):
 //  1. Cheap checks first: same origin, JSON, size, honeypot, field checks.
-//  2. REPLAY before anything else that costs or can fail. The booking id is a hash of email plus slot, so a retry of
-//     a booking that already went through finds its own confirmed row and gets the stored answer. A replay writes
-//     nothing and sends nothing, so skipping the Turnstile check for it hands out nothing (Turnstile tokens are single
-//     use, so a real retry could not pass it anyway). It also runs before the freeBusy check, which would otherwise see
-//     our own event as a clash.
+//  2. REPLAY before anything else that costs or can fail. The booking id is a hash of email, slot AND a random retry key made
+//     by the visitor's page, so only that page can find its own confirmed row and get the stored answer (a Turnstile token is
+//     single use, so a real retry could not pass it anyway). Anyone who knows only an email and a slot gets a different id,
+//     finds nothing, and goes through Turnstile and the limits like a new booking. Never answer from an id built from guessable
+//     data: that would tell a stranger whether, and when, someone booked, and hand out the video link. A replay also runs before
+//     the freeBusy check, which would otherwise see our own event as a clash.
 //  3. Turnstile, abuse limits, then a live calendar check (never the cached slot list).
 //  4. Claim the slot in D1 (the unique index settles races), create the Google event with the deterministic id
 //     (a 409 from Google means an earlier attempt already got through), mark confirmed, then email.
@@ -18,7 +19,7 @@ import { confirmationEmail, eventDescription, eventSummary, ownerNoticeEmail } f
 import { sendPlainEmail } from './gmail.ts';
 import { createEvent, findEvent, getBusy, GoogleError } from './google.ts';
 import { getHost, HostConfigError, type Host } from './hosts.ts';
-import { clean, isJson, json, sameOrigin, sha256Hex, type Ctx, type D1Like, type Env } from './http.ts';
+import { clean, hmacHex, isJson, json, MIN_IP_SECRET_LENGTH, sameOrigin, type Ctx, type D1Like, type Env } from './http.ts';
 import { isOfferedStart, overlapsBusy } from './time.ts';
 import { verifyTurnstile } from './turnstile.ts';
 import { validateBody } from './validate.ts';
@@ -74,7 +75,7 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   const db = env.BOOKING_DB;
   if (!db) return json(503, { ok: false, error: 'not_set_up' });
 
-  const id = await bookingId(input.emailNorm, input.slotIso);
+  const id = await bookingId(input.emailNorm, input.slotIso, input.retryKey);
   const existing = await getBooking(db, id);
 
   // 2. Replay: already confirmed, so repeat the stored answer and do nothing else.
@@ -121,7 +122,10 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
 
   const nowIso = new Date(now).toISOString();
   const staleIso = new Date(now - BOOKING.pendingExpiryMinutes * 60_000).toISOString();
-  const ipHash = ip ? await sha256Hex(`hci-bookings:${ip}`) : null;
+  // Coded IP: keyed hash only. With no usable secret nothing is stored and the per-IP limit is off (never a weak fallback).
+  const ipSecret = (env.BOOKING_IP_SECRET ?? '').trim();
+  if (ip && ipSecret.length < MIN_IP_SECRET_LENGTH) console.error('booking: BOOKING_IP_SECRET is not set, so no IP is stored and the per-IP limit is off');
+  const ipHash = ip && ipSecret.length >= MIN_IP_SECRET_LENGTH ? await hmacHex(ipSecret, `hci-bookings-ip:${ip}`) : null;
   if (ipHash && (await countByIp(db, ipHash, new Date(now - 3_600_000).toISOString())) >= BOOKING.maxPerIpPerHour) {
     return json(429, { ok: false, error: 'rate_limited' });
   }

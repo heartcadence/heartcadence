@@ -26,6 +26,8 @@ export interface Env {
   BOOKING_NOTIFY_TO?: string;
   BOOKING_TEST_LABEL?: string;
   TURNSTILE_SECRET_KEY?: string;
+  // Secret key for the coded IP address (HMAC). Unset or under 16 characters = no IP is stored and the per-IP limit is off.
+  BOOKING_IP_SECRET?: string;
 }
 
 export interface Ctx {
@@ -83,5 +85,14 @@ export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+// Keyed hash (HMAC-SHA256). Unlike a plain hash, it cannot be recomputed for every possible IP address by anyone who lacks the secret.
+export async function hmacHex(secret: string, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const MIN_IP_SECRET_LENGTH = 16;
 
 export const EMAIL_PATTERN = /^[^\s@<>",;()\\]+@[^\s@<>",;()\\]+\.[^\s@<>",;()\\]{2,}$/;

@@ -23,7 +23,7 @@ beforeEach(async () => {
 });
 
 const form = (over: Record<string, unknown> = {}) => ({
-  name: 'Test Person', email: 'Test.Person@Example.invalid', company: 'Test Co', slot: SLOT, ackPromo: true, turnstileToken: 'dummy-token',
+  name: 'Test Person', email: 'Test.Person@Example.invalid', company: 'Test Co', slot: SLOT, ackPromo: true, turnstileToken: 'dummy-token', retryKey: 'test-retry-key-aaaaaaaaaaaaaaaa',
   answers: { business: 'We run a small clinic.', topic: 'Not sure yet', goal: '' }, ...over,
 });
 const env = (extra = {}) => baseEnv(ctx.db, extra);

@@ -29,6 +29,7 @@ export const baseEnv = (db: unknown, extra: Partial<Env> = {}): Env => ({
   GMAIL_SENDER: 'sender@example.invalid',
   NOTIFY_TO: 'notify@example.invalid',
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+  BOOKING_IP_SECRET: 'dummy-ip-secret-for-tests-only',
   ...extra,
 });
 

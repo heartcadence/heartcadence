@@ -10,11 +10,14 @@ export interface BookingInput {
   answers: Record<string, string>;
   slotMs: number;
   slotIso: string;
+  /** Random per-booking key made by the page. Part of the booking id, so only the page that made it can find the booking again. */
+  retryKey: string;
 }
 
 export type Validated = { ok: true; value: BookingInput } | { ok: false; fields: Record<string, string> };
 
 const SLOT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/;
+const RETRY_KEY_PATTERN = /^[A-Za-z0-9_-]{22,64}$/;
 
 export function validateBody(body: Record<string, unknown>): Validated {
   const fields: Record<string, string> = {};
@@ -45,6 +48,10 @@ export function validateBody(body: Record<string, unknown>): Validated {
   const slotMs = SLOT_PATTERN.test(slotIso) ? Date.parse(slotIso) : NaN;
   if (Number.isNaN(slotMs)) fields.slot = 'Pick a time.';
 
+  // Required: without a key the booking id would depend only on email and slot, which anyone could work out.
+  const retryKey = typeof body.retryKey === 'string' ? body.retryKey : '';
+  if (!RETRY_KEY_PATTERN.test(retryKey)) fields.retryKey = 'Please reload the page and try again.';
+
   if (Object.keys(fields).length > 0) return { ok: false, fields };
-  return { ok: true, value: { name, email, emailNorm: email.toLowerCase(), company, answers, slotMs, slotIso } };
+  return { ok: true, value: { name, email, emailNorm: email.toLowerCase(), company, answers, slotMs, slotIso, retryKey } };
 }
