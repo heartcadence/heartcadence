@@ -10,8 +10,8 @@
 export const BOOKING_COPY = {
   // Set to true when the owner has approved the wording below and the questions file. Until then the guard blocks Production.
   copyApproved: false,
-  // Set to true when the owner has approved the booking paragraph in src/components/booking/BookingPrivacy.astro (privacy page).
-  privacyApproved: false,
+  // The owner approved the privacy page wording (src/pages/privacy.astro), including the booking line, on 2026-12-06.
+  privacyApproved: true,
 
   stepLabels: ['About your call', 'Your details', 'Pick a time', 'Booked'],
 
@@ -78,6 +78,6 @@ export function assertBookingCopyReady(
   if (BOOKING_COPY.copyApproved && questionsFinal && privacyFinal) return;
   throw new Error(
     'booking: PUBLIC_FEATURE_BOOKING is on for the main branch, but the booking wording, questions or privacy paragraph are still unapproved. ' +
-      'Get the owner\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/components/booking/BookingPrivacy.astro first (see docs/integrations/booking.md).',
+      'Get the owner\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/pages/privacy.astro first (see docs/integrations/booking.md).',
   );
 }
