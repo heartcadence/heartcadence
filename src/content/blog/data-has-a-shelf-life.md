@@ -6,7 +6,7 @@ author: Heart Cadence Inc.
 tags: [post-quantum, encryption, cyber-security]
 draft: true
 ---
-Some of the data your business sends today could be read in ten years. Attackers can copy encrypted traffic now and keep it until a large enough quantum computer exists to break the encryption. If that data still needs to be private then, it is already at risk. The first step is to know where you use encryption and how long each kind of data has to stay secret.
+Some of the data your business sends today could be read years from now. Attackers can copy encrypted traffic now and keep it until a large enough quantum computer exists to break the encryption. If that data still needs to be private then, it is already at risk. The first step is to know where you use encryption and how long each kind of data has to stay secret.
 
 ## What does "harvest now, decrypt later" mean?
 
