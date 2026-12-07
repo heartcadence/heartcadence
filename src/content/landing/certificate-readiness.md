@@ -5,7 +5,7 @@ campaign: pqc
 variant: focused
 ctaLabel: Book a promotional free call
 ctaHref: /book-a-call/?from=post-quantum
-noindex: true
+noindex: false
 eyebrow: Certificate and post-quantum readiness
 ctaNote: 30 minutes
 keyFigure:

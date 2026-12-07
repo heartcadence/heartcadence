@@ -25,6 +25,7 @@
 @source not "../pages/lp";
 @source not "../components/landing";
 @source not "../lib/landing.ts";
+@source not "../lib/landing-index.mjs";
 @source not "../lib/attribution.ts";
 /* END landing */
 /* analytics: its banner uses its own scoped styles, so Tailwind must not read it and add classes to every build */

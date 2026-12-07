@@ -97,6 +97,14 @@ for (const file of files.filter((f) => /sitemap.*\.xml$/.test(f))) {
   if (readFileSync(file, 'utf8').includes('/scorecards/')) fail(`${rel(file)} lists a scorecard page.`);
 }
 
+// 4a. No page in the sitemap asks search engines to skip it (for example a hidden landing page that leaks in).
+for (const file of files.filter((f) => /sitemap-\d+\.xml$/.test(f))) {
+  for (const m of readFileSync(file, 'utf8').matchAll(/<loc>https:\/\/[^/<]+(\/[^<]*)<\/loc>/g)) {
+    const page = join(dist, ...m[1].split('/').filter(Boolean), 'index.html');
+    if (existsSync(page) && /<meta[^>]*name="robots"[^>]*noindex/.test(readFileSync(page, 'utf8'))) fail(`${rel(file)} lists ${m[1]}, which is marked noindex.`);
+  }
+}
+
 // 4b. Analytics (feat/analytics-consent). The hosts in the CSP must match what the pages load: a page that loads
 // PostHog or Tag Manager needs its hosts in the policy (or the tool silently fails), and a build with analytics
 // off must not carry them. Draft privacy wording must not be published with an open [CONFIRM] in it.

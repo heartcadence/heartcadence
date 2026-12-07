@@ -5,7 +5,7 @@ campaign: placeholder-campaign
 variant: focused
 ctaLabel: Book a promotional free call
 ctaHref: /book-a-call/
-noindex: true
+noindex: true # keep true: false opens the page to search and the sitemap, only with the owner's agreement
 sections:
   - heading: "Placeholder heading that answers the ad question"
     body: "Placeholder paragraph in plain words.\n\nPlaceholder second paragraph. Text is shown as plain text: no links or formatting."
