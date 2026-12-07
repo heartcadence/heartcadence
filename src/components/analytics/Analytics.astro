@@ -138,7 +138,10 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
         // Leaving cookieless counting: PostHog sends no page view for a page it already counted, so send one here,
         // under the new id, so a journey that starts on this page is complete.
         const fromCookieless = posthog.get_distinct_id() === COOKIELESS_ID;
-        if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing(); // opt-in and opt-out always come as a pair
+        // Opt-in and opt-out always come as a pair. In cookieless mode PostHog counts a visitor with no choice yet as
+        // opted out, so a default-on (implied) choice also passes here: it must not leave an "$opt_in" record, because
+        // that visitor did not opt in.
+        if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing(!explicit && cookielessEligible ? { captureEventName: false } : undefined);
         if (fromCookieless) posthog.capture('$pageview');
         if (explicit) posthog.capture('consent_granted', { category: 'analytics' });
       });

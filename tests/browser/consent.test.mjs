@@ -143,6 +143,28 @@ for (const signal of ['gpc', 'dnt']) {
   });
 }
 
+for (const signal of ['gpc', 'dnt']) {
+  test(`${signal.toUpperCase()} with the cookieless switch on: Accept still counts, with an id (PostHog's own DNT refusal stays off)`, async () => {
+    const { context, page, log } = await visitor({ [signal]: true });
+    await page.goto(site.origin + '/');
+    await page.waitForSelector('#hci-consent-banner:not([hidden])');
+    await page.click('#hci-consent-accept');
+    assert.ok(await waitFor(() => pageviews(log).length === 1 && log.events.some((e) => e.event === 'consent_granted')));
+    assert.ok(log.events.every((e) => e.id && e.id !== SENTINEL && !e.cookieless), JSON.stringify(log.events));
+    await context.close();
+  });
+}
+
+test('a default-on choice saved earlier does not outlast GPC: the banner shows, nothing loads', async () => {
+  const stored = { hci_consent_v1: { analytics: true, implied: true, updatedAt: new Date().toISOString() } };
+  const { context, page, log } = await visitor({ gpc: true, stored });
+  await page.goto(site.origin + '/');
+  await page.waitForSelector('#hci-consent-banner:not([hidden])');
+  await settle();
+  assert.deepEqual({ geo: log.geo, chunk: log.chunk, posthog: log.posthog, gtm: log.gtm }, { geo: 0, chunk: 0, posthog: 0, gtm: 0 });
+  await context.close();
+});
+
 test('lookup fails: treated as an opt-in region', async () => {
   const { context, page, log } = await visitor({ geoStatus: 500 });
   await page.goto(site.origin + '/');
@@ -164,6 +186,7 @@ test('other regions: on by default with one page view per page and one id; Turn 
   const ids = new Set(log.events.map((e) => e.id));
   assert.equal(ids.size, 1, `one id across pages: ${[...ids]}`);
   assert.ok(!ids.has(SENTINEL) && log.events.every((e) => !e.cookieless));
+  assert.ok(!log.events.some((e) => e.event === '$opt_in'), 'a default-on visitor did not opt in, so no $opt_in record');
   assert.equal(pageviews(log).length, 2, 'exactly one page view per page');
   assert.equal(log.geo, 1, 'the region answer is cached');
   const knownId = [...ids][0];
@@ -197,6 +220,8 @@ test('returning visitor who turned analytics off, with a stale PostHog consent f
   assert.equal(pageviews(log).length, 1);
   assert.equal(log.gtm, 0, 'Tag Manager never loads without consent');
   assert.ok(!(await visible(page, 'hci-consent-banner')) && !(await visible(page, 'hci-consent-notice')));
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  assert.ok(!keys.some((k) => k.startsWith('ph_')), `no PostHog identity stored: ${keys}`);
 
   // Accepting later moves to counting with an id, starting with this page.
   await page.click('[data-consent-settings]');
