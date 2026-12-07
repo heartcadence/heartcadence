@@ -13,7 +13,8 @@ const parties = [
   cfg.gtmId ? 'Google Tag Manager (tag management)' : null,
 ].filter(Boolean) as string[];
 const partyText = parties.join(' and ');
-const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?.host ?? null, gtmId: cfg.gtmId };
+// The cookieless field is added only when that switch is on, so with it off the blob is exactly as before.
+const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?.host ?? null, gtmId: cfg.gtmId, ...(cfg.cookieless ? { cookieless: true } : {}) };
 ---
 <script type="application/json" id="hci-analytics-config" is:inline set:html={JSON.stringify(config)} />
 
@@ -24,8 +25,9 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   class="hci-consent">
   <p id="hci-consent-title" class="hci-title">Can we use analytics?</p>
   <p class="hci-text">
-    With your agreement we use {partyText} to see how visitors use this site, so we can improve it. Nothing is loaded
-    until you choose. You can change your mind at any time with Cookie settings in the footer.
+    With your agreement we use {partyText} to see how visitors use this site, so we can improve it.{" "}{cfg.cookieless
+      ? '[CONFIRM] In Quebec, the EEA, the UK and Switzerland, and when your browser sends a privacy signal, nothing is loaded until you choose. Elsewhere, if you reject, we still count visits anonymously, without storing an analytics identifier on your device.'
+      : 'Nothing is loaded until you choose.'}{" "}You can change your mind at any time with Cookie settings in the footer.
     {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
   </p>
   <div class="hci-actions">
@@ -40,7 +42,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   <p id="hci-notice-title" class="hci-title">Analytics are on</p>
   <p class="hci-text">
     We use {partyText} to understand how this site is used and to improve its performance and function. This is on by
-    default and you can turn it off at any time, here or with Cookie settings in the footer.
+    default and you can turn it off at any time, here or with Cookie settings in the footer.{cfg.cookieless && ' [CONFIRM] If you turn analytics off, we still count visits anonymously, without storing an analytics identifier on your device.'}
     {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
   </p>
   <div class="hci-actions">
@@ -56,7 +58,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   import { stripClickIdsFromEvent } from '../../lib/strip-click-ids';
 
   const cfg = JSON.parse(document.getElementById('hci-analytics-config')?.textContent ?? '{}') as {
-    posthogKey: string | null; posthogHost: string | null; gtmId: string | null;
+    posthogKey: string | null; posthogHost: string | null; gtmId: string | null; cookieless?: boolean;
   };
   const banner = document.getElementById('hci-consent-banner');
   const notice = document.getElementById('hci-consent-notice');
@@ -66,17 +68,24 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   let posthog: PostHog | null = null;
   let posthogStarting: Promise<void> | null = null;
   let gtmLoaded = false;
+  // Cookieless counting (PUBLIC_FEATURE_ANALYTICS_COOKIELESS): decided once per page, before PostHog is fetched.
+  // True only with the switch on, no Global Privacy Control or Do Not Track, and a region lookup that says this visitor
+  // is outside the opt-in regions (a failed lookup counts as inside). Never true in an opt-in region.
+  let cookielessEligible = false;
+  const COOKIELESS_ID = '$posthog_cookieless'; // posthog-js's id for events it sends without an id of the visitor's
 
   const hide = () => { if (banner) banner.hidden = true; if (notice) notice.hidden = true; };
   const showBanner = (moveFocus = false) => { if (notice) notice.hidden = true; if (banner) { banner.hidden = false; if (moveFocus) banner.focus(); } };
   const showNotice = () => { if (banner) banner.hidden = true; if (notice) notice.hidden = false; };
 
-  // PostHog is fetched only after consent, so a visitor who has not agreed downloads none of it.
+  // PostHog is fetched only after consent (or, for a cookieless-eligible visitor, to count them without an id), so a
+  // visitor in an opt-in region who has not agreed downloads none of it.
   function startPostHog(): Promise<void> {
     if (!cfg.posthogKey || !cfg.posthogHost) return Promise.resolve();
     posthogStarting ??= import('posthog-js').then(({ default: ph }) => {
-      // The visitor may have turned analytics off while the code was downloading: then nothing starts.
-      if (!hasAnalyticsConsent()) { posthogStarting = null; return; }
+      const consented = hasAnalyticsConsent();
+      // The visitor may have turned analytics off while the code was downloading: then nothing starts (unless eligible).
+      if (!consented && !cookielessEligible) { posthogStarting = null; return; }
       ph.init(cfg.posthogKey!, {
         api_host: cfg.posthogHost!,
         persistence: 'localStorage',           // no cookies of our own
@@ -89,7 +98,13 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
         disable_surveys: true,
         advanced_disable_flags: true,          // no feature-flag requests
         respect_dnt: false,                    // our own check (src/lib/geo.ts) treats GPC and Do Not Track as opt-in only; PostHog's own refusal would silently override a visitor's Accept
+        // Eligible visitors only: a refusal switches PostHog to counting without an id or storage (hashed daily on
+        // PostHog's servers) instead of stopping. Everyone else keeps the full stop.
+        ...(cookielessEligible ? { cookieless_mode: 'on_reject' as const } : {}),
       });
+      // No consent: count this page without an id. Called straight after init, before the page view PostHog schedules
+      // for the next moment, so even a consent flag left over in PostHog's own storage never sends under a real id.
+      if (!consented) ph.opt_out_capturing();
       posthog = ph;
       (window as any).posthog = ph;
     }).catch(() => { posthogStarting = null; });
@@ -118,14 +133,22 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
     if (state?.analytics) {
       startGtm();
       startPostHog().then(() => {
-        if (!posthog) return;
+        // The visitor may have turned analytics off again while PostHog was downloading.
+        if (!posthog || !hasAnalyticsConsent()) return;
+        // Leaving cookieless counting: PostHog sends no page view for a page it already counted, so send one here,
+        // under the new id, so a journey that starts on this page is complete.
+        const fromCookieless = posthog.get_distinct_id() === COOKIELESS_ID;
         if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing(); // opt-in and opt-out always come as a pair
+        if (fromCookieless) posthog.capture('$pageview');
         if (explicit) posthog.capture('consent_granted', { category: 'analytics' });
       });
     } else if (posthog) {
       // Order matters: reset() also clears PostHog's opt-out flag, so it comes first and the opt-out last.
+      // For a cookieless-eligible visitor the opt-out switches PostHog to counting without an id; for everyone else it stops.
       posthog.reset(); // a fresh anonymous id: withdrawal also cuts the link to earlier activity
       posthog.opt_out_capturing();
+    } else if (cookielessEligible) {
+      startPostHog();
     }
   }
 
@@ -159,10 +182,13 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
     const existing = readConsent();
     // readConsent() already reads a default-on (implied) choice as no choice when a privacy signal is present.
     if (existing) {
+      // Only with the cookieless switch on does a visitor with a saved choice need the region (cached for a day).
+      if (cfg.cookieless) cookielessEligible = !(await checkJurisdiction().catch(() => ({ restricted: true }))).restricted;
       applyConsent(existing);
       return;
     }
     const { restricted } = await checkJurisdiction();
+    cookielessEligible = cfg.cookieless === true && !restricted;
     if (restricted) return showBanner(false);
     // Outside the opt-in places: on by default, with a notice. If the default cannot be recorded, ask instead.
     if (writeConsent(true, { implied: true })) showNotice();

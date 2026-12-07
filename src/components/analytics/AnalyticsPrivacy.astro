@@ -2,8 +2,12 @@
 // Privacy page wording for the analytics feature, shown only when PUBLIC_FEATURE_ANALYTICS is on (see privacy.astro).
 // Wording approved by the owner on 2026-12-06. Only mechanical edits: em dash replaced, "honor" spelled "honour".
 // Change the wording only with the owner's approval.
+// The "Anonymous counting" item is draft wording for PUBLIC_FEATURE_ANALYTICS_COOKIELESS, shown only with that switch on,
+// and marked [CONFIRM] until the owner approves it (scripts/verify-build.mjs fails a strict build while the mark is there).
+import { analytics } from '../../lib/analytics-config';
 interface Props { part: 'collect' | 'section' }
 const { part } = Astro.props;
+const cookieless = analytics().cookieless;
 ---
 {part === 'collect' && (
   <li><strong>Website analytics:</strong> Subject to your privacy preferences, we use analytics tools to understand how visitors reach and use our site, such as pages viewed, general traffic sources, and campaign parameters. We do not use session-recording tools, and we do not intentionally include your name, email address, or form entries in analytics data.</li>
@@ -15,6 +19,9 @@ const { part } = Astro.props;
     <ul>
       <li><strong>Opt-in regions:</strong> If you visit from Quebec, the European Economic Area (EEA), the United Kingdom, Switzerland, or a jurisdiction where we cannot determine your location, analytics remain off until you choose to accept them.</li>
       <li><strong>Other regions:</strong> Analytics may be active by default, with notice provided on your first visit and the option to opt out at any time.</li>
+      {cookieless && (
+        <li><strong>Anonymous counting:</strong> [CONFIRM] In other regions, if you opt out, we still count page visits without cookies and without storing an analytics identifier on your device. Our analytics provider combines the date, your browser type, your IP address and our site address into a code that changes every day, so visits cannot be linked from one day to the next or to you, and your IP address is not stored. This never applies in the opt-in regions or when your browser sends DNT or GPC.</li>
+      )}
       <li><strong>Browser signals:</strong> We honour Do Not Track (DNT) and Global Privacy Control (GPC) browser signals by keeping analytics off unless you explicitly opt in.</li>
       <li><strong>Managing preferences:</strong> You can update or withdraw your analytics consent at any time using the Cookie settings link in the footer of our website. Changes take effect immediately.</li>
     </ul>

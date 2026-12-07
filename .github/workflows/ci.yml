@@ -76,6 +76,7 @@ jobs:
     # Turnstile site key is Cloudflare's published always-pass test key. Nothing here reaches a live service.
     env:
       PUBLIC_FEATURE_ANALYTICS: "true"
+      PUBLIC_FEATURE_ANALYTICS_COOKIELESS: "true"
       PUBLIC_FEATURE_BLOG: "true"
       PUBLIC_FEATURE_BOOKING: "true"
       PUBLIC_FEATURE_LANDING: "true"
@@ -98,6 +99,10 @@ jobs:
       - run: node scripts/verify-build.mjs
         env:
           HCI_ALLOW_DRAFT_WORDING: "true"
+      # Browser tests of the consent screens and cookieless counting, in Chromium against the build above.
+      # Nothing leaves the runner: the tests answer /api/geo, PostHog and Tag Manager themselves and block every other site.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
       # Launch gate, for changes going to main only. Two separate steps so a run reports both problems:
       # 1. strict verify-build on the build above, with no draft allowance (open [CONFIRM] marks fail it);
       # 2. a build as the Cloudflare production branch, which makes the booking wording guard fire.

@@ -27,6 +27,16 @@ The feature does nothing unless a vendor is also configured: `PUBLIC_POSTHOG_KEY
 Reject, Turn off, or the footer control: PostHog capture is opted out and its anonymous id is reset. A loaded Tag Manager cannot be unloaded, so the page reloads without it. Opt-in and opt-out are always paired (`has_opted_out_capturing` is checked before every opt-in).
 Events already sent stay in PostHog; deletion is a manual request until a runbook exists.
 
+## Cookieless counting (`PUBLIC_FEATURE_ANALYTICS_COOKIELESS`, off by default)
+Needs `PUBLIC_FEATURE_ANALYTICS` and a valid PostHog key; otherwise it does nothing. With it off the built site is unchanged.
+- **Who:** only visitors outside the opt-in regions, with no Global Privacy Control or Do Not Track, who turn analytics off (Turn off, Reject, or a saved refusal). Decided once per page, before PostHog is fetched, from the same region check (a failed lookup counts as an opt-in region). Never in an opt-in region, never with a privacy signal: there Reject still loads nothing.
+- **What:** PostHog's `cookieless_mode: "on_reject"`. After a refusal PostHog sends page views with the placeholder id `$posthog_cookieless` and stores no id; PostHog's servers turn the day, browser type, IP address and site address into a code that changes daily, then drop the IP. No custom events (`track()` stays consent-only), no Tag Manager, no country (PostHog skips location lookup for these events).
+- **Accepting later** switches to normal counting with an id; one page view is sent for the current page so a journey starting there is complete (that page is then counted twice: once anonymously, once with the id).
+- **Cost:** with the switch on, a returning visitor with a saved choice calls `/api/geo` once a day (the answer is cached for 24 hours), and a refusing visitor's page views count toward PostHog's free million events.
+- **Must be on first in PostHog:** Settings > Web analytics > "Cookieless tracking" (stored as `cookieless_server_hash_mode`). With it off PostHog silently drops every cookieless event (an ingestion warning, `cookieless_team_disabled`). Turn it on before the switch.
+- **Wording:** the banner, notice and privacy page show draft wording marked `[CONFIRM]` while the switch is on; a strict build fails until the owner approves it.
+- **Tests:** `npm run test:browser` (needs a build with every switch on) checks every case above in Chromium, including that the switch off behaves as before.
+
 ## Events
 `consent_granted` (category) is sent after an explicit Accept. `consent_withdrawn` is not sent: the visitor has just refused, so counting that would be capturing after the refusal. Other events go through `track()` (`src/lib/track.ts`), verb_noun, no personal data.
 
@@ -34,7 +44,8 @@ Events already sent stay in PostHog; deletion is a manual request until a runboo
 1. In PostHog: confirm the data region (US or EU), set the project to discard client IP data, confirm session recording and surveys are off, set a $0 billing limit on every product (verify a $0 projected bill), choose a retention period.
 2. In Google Tag Manager: create the container, and check in Preview mode (Tag Assistant) that the consent defaults arrive as denied before any tag fires. A new tag needs its hosts added here in a new pull request. Each tag must be blocked when consent is withdrawn.
 3. In Cloudflare Pages: set `PUBLIC_POSTHOG_KEY`, `PUBLIC_GTM_ID`, and `PUBLIC_FEATURE_ANALYTICS=true` for Preview first. After a preview test, set the Production switch and rebuild. (The privacy wording was approved by the owner on 2026-12-06; `scripts/verify-build.mjs` still fails a strict build if a `[CONFIRM]` mark ever comes back.)
-4. Confirm on a real preview that `request.cf` gives a region for Canadian visitors (a Quebec test). Until then Canadian visitors with no region are treated as restricted.
+4. Cookieless counting, only if wanted: approve the `[CONFIRM]` wording; in PostHog turn on Settings > Web analytics > "Cookieless tracking" and save; then set `PUBLIC_FEATURE_ANALYTICS_COOKIELESS=true` for Preview, test, then Production. To stop: set the switch off and rebuild (the PostHog setting can stay on; it does nothing without the switch).
+5. Confirm on a real preview that `request.cf` gives a region for Canadian visitors (a Quebec test). Until then Canadian visitors with no region are treated as restricted.
 
 ## Free-tier cost
 `/api/geo` counts against the shared 100,000 Function requests a day, once per visitor with no saved choice. PostHog: 1 million events a month free; set the $0 limit.
@@ -48,5 +59,6 @@ Events already sent stay in PostHog; deletion is a manual request until a runboo
 - Pass settings to the browser script as a JSON blob, not `define:vars` (imports then fail silently).
 - A local test server (`wrangler pages dev dist`) mocks `request.cf`, so real region detection still needs a preview check.
 - PostHog's `respect_dnt: true` also treats Global Privacy Control as Do Not Track and refuses capture even after `opt_in_capturing()`, so an Accept click would do nothing. Our own check is the single gate (GPC and Do Not Track are opt-in only), so it is set to false.
+- PostHog drops events from browsers that look automated (user agent, browser brand list, `navigator.webdriver`), so browser tests must look like an ordinary Chrome.
 - PostHog's `reset()` also clears its opt-out flag. On withdrawal call `reset()` first and `opt_out_capturing()` last.
 - A saved choice made by default (implied) is read as no choice whenever Global Privacy Control or Do Not Track is present (`readConsent()` in `src/lib/consent.ts`, so every reader agrees): the visitor is asked again. A choice made by clicking Accept stands.
