@@ -1,8 +1,9 @@
 ---
 // The booking flow. Rendered by src/pages/book-a-call.astro only when PUBLIC_FEATURE_BOOKING is "true".
-// The words come from src/data/bookingCopy.ts, the questions from src/data/bookingQuestions.ts, the engine from src/scripts/booking.ts.
+// The words come from src/data/bookingCopy.ts, the questions from src/data/bookingQuestions.ts, the landing-page labels from src/data/bookingSources.ts, the engine from src/scripts/booking.ts.
 import { BOOKING_COPY, assertBookingCopyReady } from '../../data/bookingCopy';
 import { BOOKING_QUESTIONS, bookingQuestionsAreFinal } from '../../data/bookingQuestions';
+import { BOOKING_SOURCES } from '../../data/bookingSources';
 import { SITE } from '../../site';
 // The styles are read as text and written into the page here, so they exist only when this component renders.
 // A normal CSS import would add them to /book-a-call/ even with the booking switch off, and the page must stay identical.
@@ -16,6 +17,8 @@ const draft = !BOOKING_COPY.copyApproved || !bookingQuestionsAreFinal();
 const data = JSON.stringify({
   copy: BOOKING_COPY,
   questions: BOOKING_QUESTIONS,
+  // Only the labels; the page ignores any ?from= value not in this list.
+  sources: Object.keys(BOOKING_SOURCES),
   siteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '',
   email: SITE.email,
   draft,

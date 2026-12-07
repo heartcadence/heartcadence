@@ -37,15 +37,18 @@ export async function handleSlots({ env, waitUntil }: Ctx): Promise<Response> {
     return json(503, { ok: false, error: 'calendar_unavailable' });
   }
 
+  const bufferMs = BOOKING.bufferMinutes * 60_000;
   let held: number[];
   try {
-    held = await activeStarts(env.BOOKING_DB, new Date(first).toISOString(), new Date(last).toISOString(), new Date(now - BOOKING.pendingExpiryMinutes * 60_000).toISOString());
+    // Widened by a slot and the buffer, so a booking just outside the list still keeps its break.
+    const reach = SLOT_MS + bufferMs;
+    held = await activeStarts(env.BOOKING_DB, new Date(first - reach).toISOString(), new Date(last + reach).toISOString(), new Date(now - BOOKING.pendingExpiryMinutes * 60_000).toISOString());
   } catch {
     return json(503, { ok: false, error: 'not_set_up' });
   }
-  const heldSet = new Set(held);
-  const bufferMs = BOOKING.bufferMinutes * 60_000;
-  const open = candidates.filter((s) => !heldSet.has(s.start) && !overlapsBusy(s.start, s.start + SLOT_MS, busy, bufferMs));
+  // A booking held in the database counts as busy, with the same break either side as a calendar event.
+  const blocks = [...busy, ...held.map((start) => ({ start, end: start + SLOT_MS }))];
+  const open = candidates.filter((s) => !overlapsBusy(s.start, s.start + SLOT_MS, blocks, bufferMs));
 
   return json(200, { ok: true, timeZone: BOOKING.timeZone, slotMinutes: BOOKING.slotMinutes, days: groupByDate(open) });
 }

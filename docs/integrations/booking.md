@@ -5,10 +5,14 @@ Free, on-site booking for a "promotional free call". The visitor picks a time fr
 Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unproven against the real service. Nothing here is live until the owner-only steps below are done.
 
 ## The visitor's path
-1. **About your call**: questions from `src/data/bookingQuestions.ts` (placeholders until the owner's template arrives).
-2. **Your details**: name, email, optional company, and the promotion acknowledgement. A payment step is left out on purpose. There is no payment code.
-3. **Pick a time**: open times in Eastern Time, a Turnstile check, then Book.
-4. **Booked**: the confirmed time, video link, and a note that a confirmation email was sent.
+The owner's order (2026-12-07). Steps are named in `src/scripts/booking.ts`, because the second one can be skipped.
+1. **About you**: name, email, optional company.
+2. **About your call**: one line on the issue (`src/data/bookingQuestions.ts`). Skipped, and not required by the server, when the visitor arrives from a listed landing page (below).
+3. **Pick a time**: open times in Eastern Time.
+4. **Confirm**: the price screen ($300 consult, 100% promotional discount, you pay $0), the acknowledgement, a Turnstile check, then Book. There is no payment step and no payment code.
+5. **Booked**: the confirmed time, video link, and a note that a confirmation email was sent.
+
+**Landing pages.** A landing page links to `/book-a-call/?from=<label>`; labels are listed in `src/data/bookingSources.ts` (today: `post-quantum`). The page and the server both ignore any value not in that list, so raw address text never reaches the database, an email or the booking's own analytics event. A listed label goes to the owner's "New booking" email ("Came from"), is kept with the answers as `from_page`, and is sent to analytics as `from` on `booking_confirmed`. The site's page-view analytics (consent-based, as on every page) records the visited address, `?from=` included. The calendar event, which the visitor also sees, shows the label's topic line instead of where they came from.
 
 `track('booking_confirmed')` runs in the page only after the server returns a confirmed booking. It does nothing until the analytics feature registers a sink.
 
@@ -19,12 +23,12 @@ Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unprove
 | `functions/_lib/booking/*.ts` | Logic: `config.ts` (all numbers), `hosts.ts` (who takes a booking), `time.ts`, `create.ts`, `slots.ts`, `google.ts`, `gmail.ts`, `turnstile.ts`, `db.ts`, `validate.ts`, `emails.ts`, `eventId.ts`, `http.ts` |
 | `migrations/booking/0001_init.sql`, `retention.sql` | The `bookings` table (with the host column and the per-host double-booking index); the monthly retention backstop |
 | `src/components/booking/BookingFlow.astro`, `src/scripts/booking.ts`, `src/styles/booking.css` | The page flow |
-| `src/data/bookingQuestions.ts`, `src/data/bookingCopy.ts` | Questions and words, as data |
+| `src/data/bookingQuestions.ts`, `src/data/bookingCopy.ts`, `src/data/bookingSources.ts` | Questions, words and landing-page labels, as data |
 | `src/headers/booking.ts` (+ one line in `src/headers/index.ts`) | Adds Turnstile hosts to the CSP, only when the flag is on and a site key is set |
 | `tests/booking/` | Tests: `npm run test:booking` |
 
 ## Rules in force (all in `functions/_lib/booking/config.ts`)
-30 minute calls; America/Toronto; starts every 30 minutes from 9:00 to 16:30 so every call ends by 17:00; Monday to Friday `[CONFIRM]`; 4 hours notice and 14 days ahead (adjustable); no buffer between calls `[CONFIRM]`; Google Meet link added `[CONFIRM]`; at most 3 bookings per email per day and 5 per coded IP per hour. The per-email limit counts only bookings that stand (confirmed, or pending and under 3 minutes old), so failed or cancelled attempts never lock a real visitor out. The per-IP limit counts every attempt, because a failed attempt still costs a Google and a Turnstile call.
+30 minute calls; America/Toronto; starts every 30 minutes from 9:00 to 16:30 so every call ends by 17:00; Monday to Friday; 8 hours notice, so a booking made after 9:00 starts no sooner than 9:00 the next business day; up to the 10th business day after today; a 30 minute break kept free either side of anything on the calendar, including other booked calls (checked again in the database when a call is claimed, so two visitors cannot take neighbouring times at once); Google Meet link added (owner decisions, 2026-12-07). Public holidays are not skipped: block them on the calendar; at most 3 bookings per email per day and 5 per coded IP per hour. The per-email limit counts only bookings that stand (confirmed, or pending and under 3 minutes old), so failed or cancelled attempts never lock a real visitor out. The per-IP limit counts every attempt, because a failed attempt still costs a Google and a Turnstile call.
 
 ## Data flow
 1. The page asks `GET /api/booking/slots`. The Function builds candidate times, asks Google free/busy for the real calendar, removes anything busy, and removes times held in the database. A calendar that cannot be read is a failure (503), never "everything is free". Results are reused for 20 seconds inside one running instance.
@@ -36,7 +40,7 @@ Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unprove
 7. If Google fails after the claim, the row is marked `failed` (freeing the slot) and the visitor sees the email fallback. If Google already has the event (a 409 from Google), that counts as success. If the event was deleted on the calendar, Google keeps the id, so that visitor gets 409 for that slot and picks another.
 
 ## What is stored, and for how long
-Table `bookings`, in the same D1 databases as the scorecards (`hci-scorecards` in Production, `hci-scorecards-dev` in Preview; see "Shared database" below): name, email, company, answers to the questions, the slot, status, the video link, a coded IP (HMAC-SHA256 with the secret `BOOKING_IP_SECRET`, not the address; with no secret set, none is stored), user agent, whether the emails went, and any email error text. Retention `[CONFIRM with the owner]`: a row is deleted 24 months after the call date; the coded IP is cleared after 30 days. Clean-up runs after each booking and, at most once every six hours per running instance, when the slot list is read. That runs on traffic, so it is not a guarantee: the floor is `migrations/booking/retention.sql`, run by hand monthly on both databases, next to the scorecards' own `migrations/scorecards/retention.sql` (each file touches only its own table), and a test keeps it equal to the code. A scheduled Worker would make it automatic; that is a dashboard step for the owner and not built. Google holds the event (name, email, answers in the description) until someone deletes it on the calendar; the database does not do that.
+Table `bookings`, in the same D1 databases as the scorecards (`hci-scorecards` in Production, `hci-scorecards-dev` in Preview; see "Shared database" below): name, email, company, answers to the questions, the slot, status, the video link, a coded IP (HMAC-SHA256 with the secret `BOOKING_IP_SECRET`, not the address; with no secret set, none is stored), user agent, whether the emails went, and any email error text. Retention (owner decision, 2026-12-07): a row is deleted 24 months after the call date; the coded IP is cleared after 30 days. Clean-up runs after each booking and, at most once every six hours per running instance, when the slot list is read. That runs on traffic, so it is not a guarantee: the floor is `migrations/booking/retention.sql`, run by hand monthly on both databases, next to the scorecards' own `migrations/scorecards/retention.sql` (each file touches only its own table), and a test keeps it equal to the code. A scheduled Worker would make it automatic; that is a dashboard step for the owner and not built. Google holds the event (name, email, answers in the description) until someone deletes it on the calendar; the database does not do that.
 Privacy page: the owner-approved wording in `src/pages/privacy.astro` (2026-12-06) covers booking whether the flag is on or off, so there is no separate booking paragraph. `privacyApproved` in `src/data/bookingCopy.ts` is set; the Production guard still waits on `copyApproved` and the questions.
 
 ## Settings
@@ -64,7 +68,7 @@ Test values for Turnstile are from Cloudflare's "Test your Turnstile implementat
 6. Create the test calendar. Re-mint the Google refresh token with the Calendar scopes and update the secret (run `wrangler pages secret put` in a separate terminal, never at the Claude prompt: it can store an empty value; prove it by effect).
 7. Preview: set the flag, test calendar id, test keys, notify address and test label. Make one test booking; check the event, both emails and the row.
 8. **Production.** Note the current Time Travel bookmark of `hci-scorecards` first (dashboard, or `wrangler d1 time-travel info hci-scorecards`), as the safety net (7 days on Free). Check the table list as in step 3, run the same file on `hci-scorecards`, add the `BOOKING_DB` binding for Production pointing at `hci-scorecards`, then redeploy. One procedure, one file, no migration tracking. (Checked 2026-12-06 in the Cloudflare D1 list: no booking database existed. The tables inside `hci-scorecards` were not checked, hence the table check.)
-9. Production: approve the wording, questions, emails and privacy text; set real keys and the calendar id; set the flag. If the Production build fails with a message about placeholders, that is the guard working: approve the wording in `src/data/bookingCopy.ts` (set `copyApproved`) and replace the placeholder questions first.
+9. Production: approve the wording, questions, emails and privacy text; set real keys and the calendar id; set the flag. If the Production build fails with a message about placeholders, that is the guard working: approve the wording in `src/data/bookingCopy.ts` (set `copyApproved`) first.
 
 ## Draft emails (for the owner to approve; plain text, no attachments)
 Visitor, subject `Your call with Heart Cadence Inc.: Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`:
@@ -88,7 +92,7 @@ Visitor, subject `Your call with Heart Cadence Inc.: Wednesday, December 9, 2026
     Heart Cadence Inc.
     Brantford, Ontario
 
-Owner notice, subject `New booking: Test Person, Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`: lines `Name:`, `Company:`, `Email:`, `When:`, `Video link:`, the answers, `Booking reference:` and a reply hint. Google also sends the visitor its own calendar invitation, so a visitor receives two messages. `[CONFIRM]` that is acceptable, or switch `sendUpdates` off in `google.ts` and rely on our email.
+Owner notice, subject `New booking: Test Person, Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`: lines `Name:`, `Company:`, `Email:`, `When:`, `Video link:`, `Came from:` (the landing page, or "the booking page directly"), the answers ("not asked" for a landing-page visitor), `Booking reference:` and a reply hint. Google also sends the visitor its own calendar invitation, so a visitor receives two messages. The owner chose to keep both (2026-12-07): our email explains the call, and Google's invitation puts it in their calendar.
 
 ## Failure behaviour
 Every failure is JSON, never a bare 500, and the page offers "email us at info@heartcadence.com". Calendar not set up or token refused: slots 503. Database missing: 503. Turnstile down or secret missing: 503 (fails closed). Emails fail: the booking still stands, the page says the email could not be sent, and the row records why. Google fails at create: row `failed`, slot freed, visitor told to email. To free a slot after deleting an event by hand, set that row's `status` to `cancelled`.

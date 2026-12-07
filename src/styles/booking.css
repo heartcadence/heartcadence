@@ -38,12 +38,19 @@
 .bk-promo strong { color: var(--heading); margin-left: 0.5rem; }
 .bk-promo p { margin: 0.5rem 0 0.875rem; }
 
-/* Time picker */
-.bk-days { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
-.bk-day, .bk-time { min-height: 44px; padding: 0.5rem 0.875rem; font: inherit; color: var(--text); background: var(--surface); border: 1.5px solid var(--control-border); border-radius: var(--radius-sm); cursor: pointer; }
-.bk-day:hover, .bk-time:hover { background: var(--surface-alt); border-color: var(--heading); }
-.bk-day[aria-pressed="true"], .bk-time[aria-pressed="true"] { border-color: var(--link); background: var(--surface-alt); box-shadow: inset 0 0 0 1.5px var(--link); font-weight: 600; }
-.bk-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+/* Time picker: a calendar page, one column per day, times down each column */
+.bk-cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.75rem; }
+.bk-cal-nav .btn-secondary { min-height: 44px; padding: 0.5rem 0.875rem; }
+.bk-cal-range { margin: 0; font-weight: 600; color: var(--heading); text-align: center; }
+.bk-cal { display: grid; grid-template-columns: repeat(var(--bk-cols, 5), minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1.25rem; }
+.bk-col { min-width: 0; }
+.bk-col-head { margin: 0 0 0.5rem; padding: 0.375rem 0.25rem; text-align: center; font-size: 0.875rem; color: var(--text-muted); border-bottom: 1.5px solid var(--control-border); }
+.bk-col-head span { display: block; font-weight: 700; color: var(--heading); font-size: 0.9375rem; }
+.bk-col-times { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.bk-col-none { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--text-muted); text-align: center; }
+.bk-time { width: 100%; min-height: 44px; padding: 0.5rem 0.25rem; font: inherit; font-size: 0.9375rem; white-space: nowrap; color: var(--text); background: var(--surface); border: 1.5px solid var(--control-border); border-radius: var(--radius-sm); cursor: pointer; }
+.bk-time:hover { background: var(--surface-alt); border-color: var(--heading); }
+.bk-time[aria-pressed="true"] { border-color: var(--link); background: var(--link); color: var(--surface); font-weight: 600; }
 .bk-chosen { margin: 0 0 1rem; font-weight: 600; color: var(--heading); min-height: 1.5em; }
 .bk-turnstile { min-height: 65px; margin: 0 0 1rem; }
 
