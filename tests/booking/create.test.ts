@@ -11,6 +11,8 @@ const SLOT = '2026-12-09T14:00:00.000Z'; // Wednesday 09:00 in Toronto
 const SLOT2 = '2026-12-09T14:30:00.000Z';
 const SLOT3 = '2026-12-09T15:00:00.000Z';
 const SLOT4 = '2026-12-09T15:30:00.000Z';
+// One call an hour, so the 30 minute break never blocks the next one.
+const HOURLY = ['14', '15', '16', '17', '18', '19'].map((h) => `2026-12-09T${h}:00:00.000Z`);
 
 let ctx: Awaited<ReturnType<typeof makeDb>>;
 let world: FakeWorld;
@@ -64,10 +66,10 @@ test('replay: the same booking sent again returns the stored answer and does not
 });
 
 test('replay still works when the slot has since fallen inside the notice period', async () => {
-  const first = await (await create(form({ slot: '2026-12-07T19:00:00.000Z' }))).json() as any; // exactly 4 hours ahead
+  const first = await (await create(form({ slot: '2026-12-08T14:00:00.000Z' }))).json() as any; // Tuesday 09:00, the first time offered
   assert.equal(first.ok, true);
-  world.restore(); world = fakeWorld(NOW + 600_000); // ten minutes later: now inside the notice period
-  const again = await (await create(form({ slot: '2026-12-07T19:00:00.000Z' }))).json() as any;
+  world.restore(); world = fakeWorld(Date.parse('2026-12-08T13:00:00Z')); // Tuesday 08:00: now inside the notice period
+  const again = await (await create(form({ slot: '2026-12-08T14:00:00.000Z' }))).json() as any;
   assert.equal(again.replay, true);
 });
 
@@ -248,15 +250,14 @@ test('header injection in the name cannot add email headers', async () => {
 });
 
 test('per-email daily cap: the fourth booking in a day is refused', async () => {
-  for (const [n, slot] of [SLOT, SLOT2, SLOT3].entries()) assert.equal((await create(form({ slot }), env(), { 'CF-Connecting-IP': `203.0.113.${n + 20}` })).status, 200);
-  const res = await create(form({ slot: SLOT4 }), env(), { 'CF-Connecting-IP': '203.0.113.99' });
+  for (const [n, slot] of HOURLY.slice(0, 3).entries()) assert.equal((await create(form({ slot }), env(), { 'CF-Connecting-IP': `203.0.113.${n + 20}` })).status, 200);
+  const res = await create(form({ slot: HOURLY[3] }), env(), { 'CF-Connecting-IP': '203.0.113.99' });
   assert.equal(res.status, 429); assert.equal(((await res.json()) as any).error, 'daily_limit');
 });
 
 test('per-IP hourly cap', async () => {
-  const slots = [SLOT, SLOT2, SLOT3, SLOT4, '2026-12-09T16:00:00.000Z', '2026-12-09T16:30:00.000Z'];
   const statuses: number[] = [];
-  for (const [n, slot] of slots.entries()) statuses.push((await create(form({ slot, email: `ip${n}@example.invalid` }))).status);
+  for (const [n, slot] of HOURLY.entries()) statuses.push((await create(form({ slot, email: `ip${n}@example.invalid` }))).status);
   assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);
 });
 
@@ -309,12 +310,34 @@ test('slots: open times only, no busy time, no held time, grouped by Toronto day
   const wed = out.days.find((d: any) => d.date === '2026-12-09');
   assert.ok(!wed.slots.includes('2026-12-09T14:00:00.000Z') && !wed.slots.includes('2026-12-09T14:30:00.000Z'), 'busy 9:00 and 9:30 are gone');
   assert.ok(!wed.slots.includes('2026-12-09T15:00:00.000Z'), 'the held 10:00 is gone');
-  assert.ok(wed.slots.includes('2026-12-09T15:30:00.000Z'));
-  assert.equal(out.days[0].date, '2026-12-07'); assert.equal(out.days[0].slots[0], '2026-12-07T19:00:00.000Z');
+  assert.ok(!wed.slots.includes('2026-12-09T15:30:00.000Z'), 'the 30 minute break after the held call');
+  assert.ok(wed.slots.includes('2026-12-09T16:00:00.000Z'), '11:00 is open again');
+  // Monday 10:00 plus 8 hours is after 5 p.m., so the list starts at 9:00 on Tuesday.
+  assert.equal(out.days[0].date, '2026-12-08'); assert.equal(out.days[0].slots[0], '2026-12-08T14:00:00.000Z');
   assert.ok(out.days.every((d: any) => d.slots.length > 0));
   assert.equal(world.calls.filter((c) => c.includes('freeBusy')).length, 1);
   await slotsGet({ request: new Request(`${ORIGIN}/api/booking/slots`), env: env() });
   assert.equal(world.calls.filter((c) => c.includes('freeBusy')).length, 1, 'a second list inside 20 seconds reuses the calendar answer');
+});
+
+test('the 30 minute break: a booked call closes the times either side, on the list and on create', async () => {
+  assert.equal((await create(form({ slot: SLOT2 }))).status, 200); // Wednesday 09:30
+  const wed = ((await (await slotsGet({ request: new Request(`${ORIGIN}/api/booking/slots`), env: env() })).json()) as any).days.find((d: any) => d.date === '2026-12-09');
+  for (const t of [SLOT, SLOT2, SLOT3]) assert.ok(!wed.slots.includes(t), `${t} is closed`);
+  assert.ok(wed.slots.includes(SLOT4), '10:30 is open: a full 30 minutes after the 9:30 call ends');
+  world.busy = []; // even if the calendar has not caught up, the database keeps the break
+  for (const slot of [SLOT, SLOT3]) {
+    const res = await create(form({ slot, email: `n${slot.slice(11, 13)}@example.invalid` }));
+    assert.equal(res.status, 409); assert.equal(((await res.json()) as any).error, 'slot_unavailable');
+  }
+  assert.equal((await create(form({ slot: SLOT4, email: 'later@example.invalid' }))).status, 200);
+});
+
+test('two visitors taking neighbouring times at once: exactly one wins', async () => {
+  world.insertDelayMs = 30;
+  const [a, b] = await Promise.all([create(form({ slot: SLOT, email: 'a@example.invalid' })), create(form({ slot: SLOT2, email: 'b@example.invalid' }))]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal(world.events.size, 1);
 });
 
 test('slots: a calendar that comes back unreadable is a failure, not "everything is free"', async () => {

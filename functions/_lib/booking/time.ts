@@ -16,7 +16,7 @@ export interface SlotRules {
   endHour: number;
   weekdaysOnly: boolean;
   noticeHours: number;
-  horizonDays: number;
+  horizonBusinessDays: number;
 }
 
 export interface Slot {
@@ -90,15 +90,25 @@ export function zonedWallToUtc(year: number, month: number, day: number, hour: n
 const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Every start time the rules allow between now plus the notice period and now plus the horizon, oldest first. */
+const isBusinessDay = (weekday: number, rules: SlotRules) => !rules.weekdaysOnly || (weekday !== 0 && weekday !== 6);
+
+/**
+ * Every start time the rules allow, oldest first.
+ * Earliest: now plus the notice period. With 8 hours notice and a 9-to-5 day this also gives the owner's rule: once the
+ * business day has under 8 hours left, nothing today qualifies, so the first time shown is 9:00 on the next business day.
+ * Latest: the end of the Nth business day after today (today does not count), in the business time zone.
+ */
 export function generateSlots(nowMs: number, rules: SlotRules): Slot[] {
   const { timeZone, slotMinutes, startHour, endHour } = rules;
   const earliest = nowMs + rules.noticeHours * 3_600_000;
-  const latest = nowMs + rules.horizonDays * DAY;
+  const today = localParts(nowMs, timeZone);
+  let lastDay = Date.UTC(today.year, today.month - 1, today.day);
+  for (let counted = 0; counted < rules.horizonBusinessDays; ) {
+    lastDay += DAY;
+    if (isBusinessDay(new Date(lastDay).getUTCDay(), rules)) counted += 1;
+  }
   const first = localParts(earliest, timeZone);
-  const last = localParts(latest, timeZone);
   const firstDay = Date.UTC(first.year, first.month - 1, first.day) - DAY;
-  const lastDay = Date.UTC(last.year, last.month - 1, last.day) + DAY;
   const out: Slot[] = [];
 
   for (let d = firstDay; d <= lastDay; d += DAY) {
@@ -106,8 +116,7 @@ export function generateSlots(nowMs: number, rules: SlotRules): Slot[] {
     const year = cal.getUTCFullYear();
     const month = cal.getUTCMonth() + 1;
     const day = cal.getUTCDate();
-    const weekday = cal.getUTCDay();
-    if (rules.weekdaysOnly && (weekday === 0 || weekday === 6)) continue;
+    if (!isBusinessDay(cal.getUTCDay(), rules)) continue;
 
     const dayStart = zonedWallToUtc(year, month, day, startHour, 0, timeZone);
     const dayEnd = zonedWallToUtc(year, month, day, endHour, 0, timeZone);
@@ -118,7 +127,7 @@ export function generateSlots(nowMs: number, rules: SlotRules): Slot[] {
       const start = steady
         ? dayStart + (minutes - startHour * 60) * 60_000
         : zonedWallToUtc(year, month, day, Math.floor(minutes / 60), minutes % 60, timeZone);
-      if (start < earliest || start > latest) continue;
+      if (start < earliest) continue;
       out.push({ start, date });
     }
   }

@@ -11,11 +11,13 @@ export const BOOKING = {
   endHour: 17,
   // Monday to Friday only; weekends are never offered.
   weekdaysOnly: true,
-  // The earliest bookable start is this many hours from now, and the last is this many days from now.
-  noticeHours: 4,
-  horizonDays: 14,
-  // Gap kept free either side of anything already on the calendar. 0 means back to back is allowed.
-  bufferMinutes: 0,
+  // The earliest bookable start is this many hours from now. With a 9-to-5 day, a booking made after 9:00 therefore
+  // starts no sooner than 9:00 on the next business day (owner's rule, 2026-12-07).
+  noticeHours: 8,
+  // The last bookable day is this many business days after today (today does not count).
+  horizonBusinessDays: 10,
+  // Break kept free either side of anything already on the calendar, booked calls and other meetings alike.
+  bufferMinutes: 30,
   // Add a Google Meet link to the event.
   addMeetLink: true,
   // Abuse limits.
