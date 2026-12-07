@@ -35,7 +35,7 @@ Visitors see a warning that the connection is not secure, and many leave. System
 
 - **Microsoft Teams, February 3, 2020.** An authentication certificate expired and Teams went down for users until Microsoft deployed a new one ([CIO Dive, February 4, 2020](https://www.ciodive.com/news/microsoft-Teams-outage-security-certificate/571639/)).
 - **O2 in the United Kingdom, December 6, 2018.** Mobile data failed for O2 customers and the brands that use its network. The cause was an expired certificate in Ericsson software installed in the network ([The Register, December 6, 2018](https://www.theregister.com/2018/12/06/ericsson_o2_telefonica_uk_outage/)).
-- **Equifax, 2017.** The U.S. House Oversight Committee found that Equifax had let more than 300 security certificates expire. One expired certificate left a traffic-monitoring tool blind for 19 months, while attackers took data out of the network ([House Committee on Oversight, December 10, 2018](https://oversight.house.gov/report/committee-releases-report-revealing-new-information-on-equifax-data-breach/)).
+- **Equifax, 2017.** The U.S. House Oversight Committee found that Equifax had let more than 300 security certificates expire. One expired certificate meant Equifax could not see the traffic it was meant to inspect for 19 months, while attackers took data out of the network ([House Committee on Oversight, December 10, 2018](https://oversight.house.gov/report/committee-releases-report-revealing-new-information-on-equifax-data-breach/)).
 
 None of these was a clever attack on the certificate itself. Someone missed a date, or nobody owned the date.
 
