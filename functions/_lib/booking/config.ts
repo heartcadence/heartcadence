@@ -1,5 +1,5 @@
 // Booking settings in one place. Change a number here and rebuild; nothing else needs to move.
-// Values listed in docs/open-decisions.md are defaults that still need the owner's approval.
+// The owner approved these values on 2026-12-07 (docs/open-decisions.md, "Settled").
 
 export const BOOKING = {
   // The business time zone. Hours below are wall-clock hours in this zone.

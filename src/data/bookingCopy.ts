@@ -76,9 +76,10 @@ export function assertBookingCopyReady(
   questionsFinal: boolean,
   branch: string | undefined,
   privacyFinal: boolean = BOOKING_COPY.privacyApproved,
+  copyFinal: boolean = BOOKING_COPY.copyApproved,
 ): void {
   if (!switchOn || branch !== 'main') return;
-  if (BOOKING_COPY.copyApproved && questionsFinal && privacyFinal) return;
+  if (copyFinal && questionsFinal && privacyFinal) return;
   throw new Error(
     'booking: PUBLIC_FEATURE_BOOKING is on for the main branch, but the booking wording, questions or privacy paragraph are still unapproved. ' +
       'Get the owner\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/pages/privacy.astro first (see docs/integrations/booking.md).',

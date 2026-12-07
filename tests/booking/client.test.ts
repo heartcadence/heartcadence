@@ -28,7 +28,9 @@ test('the page sends analytics only a listed landing label, never raw address te
 });
 
 test('the placeholder guard fails a production build with the switch on, and only that', () => {
-  assert.throws(() => assertBookingCopyReady(true, bookingQuestionsAreFinal(), 'main'), /unapproved/);
+  assert.doesNotThrow(() => assertBookingCopyReady(true, bookingQuestionsAreFinal(), 'main'), 'the shipped wording is approved (2026-12-07), so Production may build');
+  assert.throws(() => assertBookingCopyReady(true, true, 'main', true, false), /unapproved/, 'unapproved wording blocks Production');
+  assert.throws(() => assertBookingCopyReady(true, false, 'main'), /unapproved/, 'placeholder questions block Production');
   assert.doesNotThrow(() => assertBookingCopyReady(true, false, 'dev'), 'preview builds are not blocked');
   assert.doesNotThrow(() => assertBookingCopyReady(false, false, 'main'), 'switch off is never blocked');
   assert.doesNotThrow(() => assertBookingCopyReady(true, false, undefined), 'local builds are not blocked');

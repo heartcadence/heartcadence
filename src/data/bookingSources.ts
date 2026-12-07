@@ -1,6 +1,6 @@
 // Where a booking started: a landing page links to /book-a-call/?from=<label>. Only labels listed here are used.
 // Anything else in the address is ignored by the page and by the server, so raw address text never reaches the
-// database, an email or analytics. A visitor who arrives with a listed label skips the "issue" question, because the
+// database, an email or the booking's own analytics event. (Page-view analytics records the visited address, as on every page.) A visitor who arrives with a listed label skips the "issue" question, because the
 // landing page already says what the call is about.
 // To add a landing page: add its label here (lowercase letters, digits and dashes) and link to /book-a-call/?from=<label>.
 

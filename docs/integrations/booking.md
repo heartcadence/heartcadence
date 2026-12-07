@@ -6,13 +6,13 @@ Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unprove
 
 ## The visitor's path
 The owner's order (2026-12-07). Steps are named in `src/scripts/booking.ts`, because the second one can be skipped.
-1. **Your details**: name, email, optional company.
+1. **About you**: name, email, optional company.
 2. **About your call**: one line on the issue (`src/data/bookingQuestions.ts`). Skipped, and not required by the server, when the visitor arrives from a listed landing page (below).
 3. **Pick a time**: open times in Eastern Time.
 4. **Confirm**: the price screen ($300 consult, 100% promotional discount, you pay $0), the acknowledgement, a Turnstile check, then Book. There is no payment step and no payment code.
 5. **Booked**: the confirmed time, video link, and a note that a confirmation email was sent.
 
-**Landing pages.** A landing page links to `/book-a-call/?from=<label>`; labels are listed in `src/data/bookingSources.ts` (today: `post-quantum`). The page and the server both ignore any value not in that list, so raw address text never reaches the database, an email or analytics. A listed label goes to the owner's "New booking" email ("Came from"), is kept with the answers as `from_page`, and is sent to analytics as `from` on `booking_confirmed`. The calendar event, which the visitor also sees, shows the label's topic line instead of where they came from.
+**Landing pages.** A landing page links to `/book-a-call/?from=<label>`; labels are listed in `src/data/bookingSources.ts` (today: `post-quantum`). The page and the server both ignore any value not in that list, so raw address text never reaches the database, an email or the booking's own analytics event. A listed label goes to the owner's "New booking" email ("Came from"), is kept with the answers as `from_page`, and is sent to analytics as `from` on `booking_confirmed`. The site's page-view analytics (consent-based, as on every page) records the visited address, `?from=` included. The calendar event, which the visitor also sees, shows the label's topic line instead of where they came from.
 
 `track('booking_confirmed')` runs in the page only after the server returns a confirmed booking. It does nothing until the analytics feature registers a sink.
 
@@ -92,7 +92,7 @@ Visitor, subject `Your call with Heart Cadence Inc.: Wednesday, December 9, 2026
     Heart Cadence Inc.
     Brantford, Ontario
 
-Owner notice, subject `New booking: Test Person, Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`: lines `Name:`, `Company:`, `Email:`, `When:`, `Video link:`, the answers, `Booking reference:` and a reply hint. Google also sends the visitor its own calendar invitation, so a visitor receives two messages. The owner chose to keep both (2026-12-07): our email explains the call, and Google's invitation puts it in their calendar.
+Owner notice, subject `New booking: Test Person, Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`: lines `Name:`, `Company:`, `Email:`, `When:`, `Video link:`, `Came from:` (the landing page, or "the booking page directly"), the answers ("not asked" for a landing-page visitor), `Booking reference:` and a reply hint. Google also sends the visitor its own calendar invitation, so a visitor receives two messages. The owner chose to keep both (2026-12-07): our email explains the call, and Google's invitation puts it in their calendar.
 
 ## Failure behaviour
 Every failure is JSON, never a bare 500, and the page offers "email us at info@heartcadence.com". Calendar not set up or token refused: slots 503. Database missing: 503. Turnstile down or secret missing: 503 (fails closed). Emails fail: the booking still stands, the page says the email could not be sent, and the row records why. Google fails at create: row `failed`, slot freed, visitor told to email. To free a slot after deleting an event by hand, set that row's `status` to `cancelled`.
