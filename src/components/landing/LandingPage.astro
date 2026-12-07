@@ -2,41 +2,85 @@
 // One ad landing page. The simplified layout (variant "focused") comes from Base.astro and Header.astro.
 // Campaign details in the address are passed to track(), which sends nothing unless the visitor has agreed to
 // analytics (docs/integrations/landing.md).
+// The optional design parts (eyebrow, keyFigure, timeline, checklist, closing) follow the Claude Design project
+// "HCI certificate readiness landing page". A page that sets none of them shows the heading, the sections and the button twice.
 import Base from '../../layouts/Base.astro';
-import PageHeader from '../PageHeader.astro';
+import LandingTimeline from './LandingTimeline.astro';
 import { paragraphs, type LandingEntry } from '../../lib/landing';
 
 interface Props { page: LandingEntry }
 const { page } = Astro.props;
-const { title, description, campaign, variant, ctaLabel, ctaHref, noindex, heroImage, sections } = page.data;
+const { title, description, campaign, variant, ctaLabel, ctaHref, noindex, heroImage, sections, eyebrow, ctaNote, keyFigure, timeline, checklist, closing } = page.data;
 const external = /^https:/.test(ctaHref);
+const rel = external ? 'noopener' : undefined;
 ---
 <Base title={title} description={description} noindex={noindex} variant={variant}>
   <div data-lp-campaign={campaign} data-lp-variant={variant}>
-    <PageHeader title={title} intro={description}>
-      <p class="lp-cta-row"><a class="btn-primary" href={ctaHref} data-lp-cta rel={external ? 'noopener' : undefined}>{ctaLabel}</a></p>
-    </PageHeader>
+    <section class:list={['container-site lp-hero', { 'has-figure': keyFigure }]}>
+      <div>
+        {eyebrow && <p class="lp-eyebrow">{eyebrow}</p>}
+        <h1 class="lp-h1">{title}</h1>
+        <p class="lp-lede">{description}</p>
+        <div class="lp-cta-row">
+          <a class="btn-primary lp-btn" href={ctaHref} data-lp-cta rel={rel}>{ctaLabel}</a>
+          {ctaNote && <span class="lp-cta-note">{ctaNote}</span>}
+        </div>
+      </div>
+      {keyFigure && (
+        <aside class="lp-panel" aria-label={keyFigure.label}>
+          <p class="lp-panel-label">{keyFigure.label}</p>
+          <div>
+            <p class="lp-panel-figure">{keyFigure.figure}</p>
+            <p class="lp-panel-text">{keyFigure.text}</p>
+          </div>
+          {keyFigure.footnote && <p class="lp-panel-foot">{keyFigure.footnote}</p>}
+        </aside>
+      )}
+    </section>
 
     {heroImage && (
-      <div class="container-site lp-hero">
+      <div class="container-site lp-hero-img">
         <img src={heroImage.src} alt={heroImage.alt} loading="eager" decoding="async" />
       </div>
     )}
 
-    <div class="container-site">
-     <div class="lp-sections">
-      {sections.map((section) => (
-        <section class="lp-section">
-          <h2>{section.heading}</h2>
-          {paragraphs(section.body).map((text) => <p>{text}</p>)}
+    {timeline && <LandingTimeline timeline={timeline} />}
+
+    <div class:list={['container-site lp-body', { 'has-checklist': checklist }]}>
+      <div class="lp-sections">
+        {sections.map((section) => (
+          <section class="lp-section">
+            <h2>{section.heading}</h2>
+            {paragraphs(section.body).map((text) => <p>{text}</p>)}
+          </section>
+        ))}
+      </div>
+      {checklist && (
+        <section class="lp-checklist">
+          <h2>{checklist.heading}</h2>
+          <ol>
+            {checklist.items.map((item, i) => (
+              <li><span class="lp-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><span>{item}</span></li>
+            ))}
+          </ol>
         </section>
-      ))}
-     </div>
+      )}
     </div>
 
-    <div class="container-site lp-final">
-      <p><a class="btn-primary" href={ctaHref} data-lp-cta rel={external ? 'noopener' : undefined}>{ctaLabel}</a></p>
-    </div>
+    {closing ? (
+      <section class="lp-closing">
+        <div class="container-site">
+          <h2>{closing.heading}</h2>
+          {paragraphs(closing.body).map((text) => <p>{text}</p>)}
+          <p class="lp-cta-row"><a class="btn-primary lp-btn" href={ctaHref} data-lp-cta rel={rel}>{ctaLabel}</a></p>
+          {closing.note && <p class="lp-closing-note">{closing.note}</p>}
+        </div>
+      </section>
+    ) : (
+      <div class="container-site lp-final">
+        <p><a class="btn-primary" href={ctaHref} data-lp-cta rel={rel}>{ctaLabel}</a></p>
+      </div>
+    )}
   </div>
 </Base>
 
@@ -59,11 +103,42 @@ const external = /^https:/.test(ctaHref);
 </script>
 
 <style>
-  .lp-cta-row { margin-top: 1.5rem; }
-  .lp-hero { margin-bottom: 2rem; }
-  .lp-hero img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: var(--radius-md); }
-  .lp-sections { display: grid; gap: 2rem; max-width: 46rem; }
-  .lp-section p + p { margin-top: 0.75rem; }
-  .lp-section h2 { margin-bottom: 0.75rem; }
-  .lp-final { margin-top: 2.5rem; }
+  /* The closing panel and the figure panel are navy in both themes; in the dark theme they sit one step lighter than the page. */
+  .lp-hero { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr); padding-block: 3rem 3.5rem; }
+  .lp-eyebrow { margin: 0 0 1rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .lp-h1 { max-width: 22ch; text-wrap: balance; }
+  .lp-lede { margin-top: 1.25rem; max-width: 36rem; font-size: 1.1875rem; text-wrap: pretty; }
+  .lp-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 2rem; }
+  .lp-btn { min-height: 48px; padding-inline: 1.5rem; }
+  .lp-cta-note { font-size: 0.9375rem; color: var(--text-muted); }
+  .lp-panel { display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; padding: 2rem; border-radius: var(--radius-md); background: #0F2A44; color: #E9E6E0; }
+  .lp-panel p { margin: 0; }
+  .lp-panel-label { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A9BACB; }
+  .lp-panel-figure { font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; font-size: clamp(5rem, 12vw, 8.5rem); line-height: 0.9; font-weight: 600; letter-spacing: -0.03em; color: #F7F5F1; }
+  .lp-panel-text { margin-top: 0.5rem !important; font-size: 1.25rem; }
+  .lp-panel-foot { padding-top: 1rem; border-top: 1px solid #2C4B6A; font-size: 0.9375rem; }
+  .lp-hero-img { margin-bottom: 2rem; }
+  .lp-hero-img img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: var(--radius-md); }
+  .lp-body { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr); padding-block: 3.5rem; }
+  .lp-sections { display: grid; gap: 2rem; max-width: 46rem; align-content: start; }
+  .lp-section h2, .lp-checklist h2 { margin-bottom: 0.75rem; }
+  .lp-section p + p { margin-top: 0.9rem; }
+  .lp-checklist ol { list-style: none; margin: 1.25rem 0 0; padding: 0; }
+  .lp-checklist li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.5rem; padding-block: 0.9rem; border-bottom: 1px solid var(--border); }
+  .lp-checklist li:first-child { border-top: 1px solid var(--border); }
+  .lp-num { font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; font-weight: 600; color: var(--accent); }
+  .lp-closing { padding-block: 3.5rem; background: #0F2A44; color: #E9E6E0; }
+  .lp-closing h2 { color: #F7F5F1; }
+  .lp-closing p { max-width: 40rem; margin-top: 1rem; }
+  .lp-closing .lp-cta-row { margin-top: 1.75rem; }
+  .lp-closing-note { margin-top: 2rem !important; padding-top: 1.25rem; border-top: 1px solid #2C4B6A; font-size: 0.9375rem; color: #A9BACB; }
+  .lp-closing :focus-visible { outline-color: #EE9A84; }
+  :global([data-theme="dark"]) .lp-panel,
+  :global([data-theme="dark"]) .lp-closing { background: #16385A; }
+  .lp-final { margin-block: 2.5rem; }
+  @media (min-width: 48rem) {
+    .lp-hero { padding-block: 4.5rem; }
+    .lp-hero.has-figure { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: stretch; }
+    .lp-body.has-checklist { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; }
+  }
 </style>

@@ -72,7 +72,18 @@ export interface ClaimInput {
 
 export type ClaimResult = 'claimed' | 'slot_taken' | 'in_progress';
 
-// Takes the slot. The unique index decides a race: the loser's insert fails and is reported as slot_taken.
+// Another standing booking for the same host whose call, widened by the break (BOOKING.bufferMinutes), touches this one.
+// Part of the same statement as the write, so two visitors taking neighbouring times at once cannot both win.
+// Stale pending rows are already marked failed by expireStale before a claim, so "pending" here means in flight.
+const NO_NEIGHBOUR = `NOT EXISTS (SELECT 1 FROM bookings AS other WHERE other.host_id = ? AND other.id <> ?
+  AND other.status IN ('pending','confirmed') AND other.start_utc < ? AND other.end_utc > ?)`;
+
+function neighbourBinds(c: ClaimInput): string[] {
+  const bufferMs = BOOKING.bufferMinutes * 60_000;
+  return [c.hostId, c.id, new Date(Date.parse(c.endIso) + bufferMs).toISOString(), new Date(Date.parse(c.startIso) - bufferMs).toISOString()];
+}
+
+// Takes the slot. The unique index and the neighbour check decide a race: the loser is reported as slot_taken.
 export async function claim(db: D1Like, c: ClaimInput, existing: BookingRow | null): Promise<ClaimResult> {
   try {
     if (existing) {
@@ -84,24 +95,27 @@ export async function claim(db: D1Like, c: ClaimInput, existing: BookingRow | nu
         .prepare(
           `UPDATE bookings SET status = 'pending', created_at = ?, updated_at = ?, name = ?, email = ?, company = ?, answers_json = ?,
              ip_hash = ?, user_agent = ?, emailed = 0, email_error = NULL, meet_url = NULL, host_id = ?
-           WHERE id = ? AND status IN ('failed','cancelled')`,
+           WHERE id = ? AND status IN ('failed','cancelled') AND ${NO_NEIGHBOUR}`,
         )
-        .bind(c.nowIso, c.nowIso, c.name, c.email, c.company, c.answersJson, c.ipHash, c.userAgent, c.hostId, c.id)
+        .bind(c.nowIso, c.nowIso, c.name, c.email, c.company, c.answersJson, c.ipHash, c.userAgent, c.hostId, c.id, ...neighbourBinds(c))
         .run();
       } catch (e) {
         if (/UNIQUE|constraint/i.test(String((e as Error)?.message))) return 'slot_taken';
         throw e;
       }
-      return (res.meta?.changes ?? 0) > 0 ? 'claimed' : 'in_progress';
+      if ((res.meta?.changes ?? 0) > 0) return 'claimed';
+      // Nothing changed: either another request is handling this booking, or a neighbouring booking blocks it.
+      const now = await getBooking(db, c.id);
+      return now && (now.status === 'failed' || now.status === 'cancelled') ? 'slot_taken' : 'in_progress';
     }
-    await db
+    const res = await db
       .prepare(
         `INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm, company, answers_json, promo_ack, ip_hash, user_agent, host_id)
-         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+         SELECT ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE ${NO_NEIGHBOUR}`,
       )
-      .bind(c.id, c.nowIso, c.nowIso, c.startIso, c.endIso, c.name, c.email, c.emailNorm, c.company, c.answersJson, c.ipHash, c.userAgent, c.hostId)
+      .bind(c.id, c.nowIso, c.nowIso, c.startIso, c.endIso, c.name, c.email, c.emailNorm, c.company, c.answersJson, c.ipHash, c.userAgent, c.hostId, ...neighbourBinds(c))
       .run();
-    return 'claimed';
+    return (res.meta?.changes ?? 0) > 0 ? 'claimed' : 'slot_taken';
   } catch (e) {
     if (!/UNIQUE|constraint/i.test(String((e as Error)?.message))) throw e;
     // Same id means the same booking is already being handled; otherwise another visitor holds this slot.

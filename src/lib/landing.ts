@@ -17,3 +17,11 @@ export const landingPath = (page: LandingEntry): string => `/lp/${page.id}/`;
 
 // Paragraphs in a section body are separated by a blank line.
 export const paragraphs = (body: string): string[] => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+// Timeline dates are read as midnight UTC, so they are shown in UTC to keep the day right.
+export const longDate = (date: Date): string =>
+  date.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+// A step is "in force" once its date has passed when the site is built. Every push rebuilds the site,
+// so the label is as fresh as the last build.
+export const inForce = (date: Date, now: Date = new Date()): boolean => date.getTime() <= now.getTime();

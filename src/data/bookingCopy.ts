@@ -2,32 +2,35 @@
 // Brand voice: plain language, short sentences, Canadian spelling. No em dashes, no exclamation marks.
 // Never "unlock", "seamless", "leverage" or "empower". The call is a "promotional free call".
 //
-// PLACEHOLDERS: the price wording is a content change pending the owner (and pricing is not
-// mentioned in public until a lawyer has reviewed it). Nothing below states a price. Anything marked PLACEHOLDER is a
-// stand-in. While anything is a placeholder, the page shows a "draft" notice, and a Production build with the
-// booking switch on fails (see assertBookingCopyReady), so placeholder wording cannot go live by accident.
+// The price screen states the normal price ($300) with a 100% promotional discount: the owner's decision, 2026-12-07.
+// There is no payment step. Until copyApproved is true the page shows a "draft" notice, and a Production build with the
+// booking switch on fails (see assertBookingCopyReady), so unapproved wording cannot go live by accident.
 
 export const BOOKING_COPY = {
   // Set to true when the owner has approved the wording below and the questions file. Until then the guard blocks Production.
-  copyApproved: false,
+  // Approved by the owner on 2026-12-07 after clicking through a mock-up of the whole flow.
+  copyApproved: true,
   // The owner approved the privacy page wording (src/pages/privacy.astro), including the booking line, on 2026-12-06.
   privacyApproved: true,
 
-  stepLabels: ['About your call', 'Your details', 'Pick a time', 'Booked'],
+  // The steps shown, in order. "About your call" is left out for a visitor from a listed landing page (bookingSources.ts).
+  stepLabels: { details: 'About you', issue: 'About your call', time: 'Pick a time', confirm: 'Confirm' },
 
   intro: 'Choose a time that suits you. The call is a promotional free call, about 30 minutes, with a technology consultant.',
 
-  questions: { heading: 'About your call', lead: 'A few short questions help us prepare, so the call is useful from the first minute.' },
+  questions: { heading: 'About your call', lead: 'One line helps us prepare, so the call is useful from the first minute.' },
 
-  details: { heading: 'Your details', lead: 'We use these to book the call and send you the details.' },
+  details: { heading: 'About you', lead: 'We use these to book the call and send you the details.' },
 
-  // The slot where a payment step would sit. It is empty on purpose: there is no payment, only this acknowledgement.
+  // The last step before booking, where a payment step would sit. There is no payment: the visitor ticks the box and books.
   promo: {
-    heading: 'This call is free for now',
-    normalPrice: 'PLACEHOLDER: normal price wording, pending the owner',
-    promoLabel: 'Free promotion',
-    body: 'PLACEHOLDER: one or two plain sentences on why the call is free, pending the owner.',
-    acknowledge: 'I understand this is a promotional free call.',
+    heading: 'Confirm your call',
+    normalPrice: '$300 consult',
+    promoLabel: '100% promotional discount',
+    total: 'You pay: $0',
+    body: 'This first consult is normally $300. During this promotion it is free, with no obligation to work with us.',
+    acknowledge: 'I accept',
+    acknowledgeError: 'Please click I accept to continue.',
   },
 
   time: {
@@ -73,9 +76,10 @@ export function assertBookingCopyReady(
   questionsFinal: boolean,
   branch: string | undefined,
   privacyFinal: boolean = BOOKING_COPY.privacyApproved,
+  copyFinal: boolean = BOOKING_COPY.copyApproved,
 ): void {
   if (!switchOn || branch !== 'main') return;
-  if (BOOKING_COPY.copyApproved && questionsFinal && privacyFinal) return;
+  if (copyFinal && questionsFinal && privacyFinal) return;
   throw new Error(
     'booking: PUBLIC_FEATURE_BOOKING is on for the main branch, but the booking wording, questions or privacy paragraph are still unapproved. ' +
       'Get the owner\'s approved text into src/data/bookingCopy.ts, src/data/bookingQuestions.ts and src/pages/privacy.astro first (see docs/integrations/booking.md).',

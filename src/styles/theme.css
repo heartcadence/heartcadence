@@ -4,10 +4,11 @@
    theme toggle is saved and wins over the system setting. */
 
 @import "tailwindcss";
-/* Notes, scripts and workflows are not pages: stop Tailwind reading their words as class names. */
+/* Notes, scripts, workflows and browser tests are not pages: stop Tailwind reading their words as class names. */
 @source not "../../docs";
 @source not "../../scripts";
 @source not "../../.github";
+@source not "../../tests/browser";
 /* BEGIN content-collections */
 /* Written content (blog, landing) is Markdown text, not markup: its words are not class names. */
 @source not "../content";

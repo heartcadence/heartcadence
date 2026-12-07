@@ -6,12 +6,15 @@
 //   PUBLIC_POSTHOG_KEY   the PostHog project key (starts with phc_). Public by design, still set in Cloudflare, not in git.
 //   PUBLIC_POSTHOG_HOST  optional, https://us.i.posthog.com (default) or https://eu.i.posthog.com. Region: docs/open-decisions.md.
 //   PUBLIC_GTM_ID        the Google Tag Manager id (GTM-XXXXXXX).
+// PUBLIC_FEATURE_ANALYTICS_COOKIELESS (needs the analytics switch and PostHog) adds cookieless counting of visitors outside
+// the opt-in regions who turn analytics off: docs/integrations/analytics-consent.md, "Cookieless counting".
 import { flagOn, type Env } from './flags';
 
 export interface AnalyticsConfig {
   enabled: boolean; // switch on AND at least one vendor configured
   posthog: { key: string; host: string; assetsHost: string } | null;
   gtmId: string | null;
+  cookieless: boolean; // count visitors outside the opt-in regions who turn analytics off, with no id and nothing stored
 }
 
 const POSTHOG_KEY = /^phc_[A-Za-z0-9]{20,80}$/;
@@ -19,7 +22,7 @@ const POSTHOG_HOST = /^https:\/\/(us|eu)\.i\.posthog\.com$/;
 const GTM_ID = /^GTM-[A-Z0-9]{4,10}$/;
 
 export function resolveAnalytics(env: Env): AnalyticsConfig {
-  if (!flagOn(env, 'ANALYTICS')) return { enabled: false, posthog: null, gtmId: null };
+  if (!flagOn(env, 'ANALYTICS')) return { enabled: false, posthog: null, gtmId: null, cookieless: false };
 
   const key = (env.PUBLIC_POSTHOG_KEY ?? '').trim();
   const host = (env.PUBLIC_POSTHOG_HOST ?? '').trim() || 'https://us.i.posthog.com';
@@ -29,7 +32,8 @@ export function resolveAnalytics(env: Env): AnalyticsConfig {
   // A host that is not one of PostHog's two cloud addresses (a proxy, for example) is refused until it is reviewed.
   const posthog = POSTHOG_KEY.test(key) && hostMatch ? { key, host, assetsHost: `https://${hostMatch[1]}-assets.i.posthog.com` } : null;
   const gtmId = GTM_ID.test(gtm) ? gtm : null;
-  return { enabled: posthog !== null || gtmId !== null, posthog, gtmId };
+  const cookieless = posthog !== null && flagOn(env, 'ANALYTICS_COOKIELESS');
+  return { enabled: posthog !== null || gtmId !== null, posthog, gtmId, cookieless };
 }
 
 // For pages and components.

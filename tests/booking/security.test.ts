@@ -24,7 +24,7 @@ beforeEach(async () => {
 
 const form = (over: Record<string, unknown> = {}) => ({
   name: 'Test Person', email: 'victim.person@example.invalid', company: '', slot: SLOT, ackPromo: true, turnstileToken: 'dummy-token', retryKey: KEY,
-  answers: { business: 'We run a small clinic.', topic: 'Not sure yet', goal: '' }, ...over,
+  answers: { issue: 'Our phone system keeps dropping calls.' }, ...over,
 });
 const env = (extra = {}) => baseEnv(ctx.db, extra);
 const create = (body: unknown, e = env(), headers: Record<string, string> = {}) => onRequestPost({ request: post('/api/booking/create', body, headers), env: e });
@@ -139,7 +139,8 @@ test('no secret, or one that is too short: no IP is stored, the per-IP limit is 
 
 test('with the secret set the per-IP limit still works', async () => {
   const e = env();
-  const slots = ['2026-12-09T14:00:00.000Z', '2026-12-09T14:30:00.000Z', '2026-12-09T15:00:00.000Z', '2026-12-09T15:30:00.000Z', '2026-12-09T16:00:00.000Z', '2026-12-09T16:30:00.000Z'];
+  // One call an hour, so the 30 minute break between calls does not refuse them first.
+  const slots = ['14', '15', '16', '17', '18', '19'].map((h) => `2026-12-09T${h}:00:00.000Z`);
   const statuses: number[] = [];
   for (const [i, slot] of slots.entries()) statuses.push((await create(form({ slot, email: `p${i}@example.invalid`, retryKey: `key-number-${i}-aaaaaaaaaaaaaaaa` }), e)).status);
   assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);

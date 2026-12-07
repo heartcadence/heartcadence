@@ -11,6 +11,8 @@ const SLOT = '2026-12-09T14:00:00.000Z'; // Wednesday 09:00 in Toronto
 const SLOT2 = '2026-12-09T14:30:00.000Z';
 const SLOT3 = '2026-12-09T15:00:00.000Z';
 const SLOT4 = '2026-12-09T15:30:00.000Z';
+// One call an hour, so the 30 minute break never blocks the next one.
+const HOURLY = ['14', '15', '16', '17', '18', '19'].map((h) => `2026-12-09T${h}:00:00.000Z`);
 
 let ctx: Awaited<ReturnType<typeof makeDb>>;
 let world: FakeWorld;
@@ -24,7 +26,7 @@ beforeEach(async () => {
 
 const form = (over: Record<string, unknown> = {}) => ({
   name: 'Test Person', email: 'Test.Person@Example.invalid', company: 'Test Co', slot: SLOT, ackPromo: true, turnstileToken: 'dummy-token', retryKey: 'test-retry-key-aaaaaaaaaaaaaaaa',
-  answers: { business: 'We run a small clinic.', topic: 'Not sure yet', goal: '' }, ...over,
+  answers: { issue: 'Our phone system keeps dropping calls.' }, ...over,
 });
 const env = (extra = {}) => baseEnv(ctx.db, extra);
 const create = (body: unknown, e = env(), headers: Record<string, string> = {}) => onRequestPost({ request: post('/api/booking/create', body, headers), env: e });
@@ -40,7 +42,7 @@ test('happy path: event on the calendar, row confirmed, both emails sent, answer
   const [row] = await rows();
   assert.equal(row.status, 'confirmed'); assert.equal(row.id, out.reference); assert.equal(row.email_norm, 'test.person@example.invalid'); assert.equal(row.emailed, 1);
   assert.equal(row.promo_ack, 1);
-  assert.deepEqual(JSON.parse(row.answers_json).topic, 'Not sure yet');
+  assert.deepEqual(JSON.parse(row.answers_json), { issue: 'Our phone system keeps dropping calls.' }, 'no landing label stored for a direct visitor');
   const ev = world.events.get(out.reference)!.body;
   assert.equal(ev.start.timeZone, 'America/Toronto'); assert.equal(ev.attendees[0].email, 'Test.Person@Example.invalid'); assert.equal(ev.guestsCanSeeOtherGuests, false);
   assert.equal(world.sent.length, 2);
@@ -64,10 +66,10 @@ test('replay: the same booking sent again returns the stored answer and does not
 });
 
 test('replay still works when the slot has since fallen inside the notice period', async () => {
-  const first = await (await create(form({ slot: '2026-12-07T19:00:00.000Z' }))).json() as any; // exactly 4 hours ahead
+  const first = await (await create(form({ slot: '2026-12-08T14:00:00.000Z' }))).json() as any; // Tuesday 09:00, the first time offered
   assert.equal(first.ok, true);
-  world.restore(); world = fakeWorld(NOW + 600_000); // ten minutes later: now inside the notice period
-  const again = await (await create(form({ slot: '2026-12-07T19:00:00.000Z' }))).json() as any;
+  world.restore(); world = fakeWorld(Date.parse('2026-12-08T13:00:00Z')); // Tuesday 08:00: now inside the notice period
+  const again = await (await create(form({ slot: '2026-12-08T14:00:00.000Z' }))).json() as any;
   assert.equal(again.replay, true);
 });
 
@@ -206,7 +208,7 @@ test('request checks: origin, content type, size, JSON, honeypot, method', async
   assert.equal((await onRequestPost({ request: post('/api/booking/create', JSON.stringify(form()), { 'Content-Type': 'text/plain' }), env: env() })).status, 415);
   assert.equal((await create('{not json')).status, 400);
   assert.equal((await create('[1,2]')).status, 400);
-  assert.equal((await create(form({ answers: { business: 'x'.repeat(30_000) } }))).status, 413);
+  assert.equal((await create(form({ answers: { issue: 'x'.repeat(30_000) } }))).status, 413);
   assert.equal((await create(form({ website: 'http://spam.example.invalid' }))).status, 400);
   const get = await createAny({ request: new Request(`${ORIGIN}/api/booking/create`), env: env() });
   assert.equal(get.status, 405); assert.equal(get.headers.get('Allow'), 'POST');
@@ -226,8 +228,8 @@ test('field checks: email, name, acknowledgement, required and select answers, s
   await bad({ name: '   ' }, 'name');
   await bad({ ackPromo: false }, 'ackPromo');
   await bad({ ackPromo: undefined }, 'ackPromo');
-  await bad({ answers: { business: '', topic: 'Not sure yet' } }, 'q_business');
-  await bad({ answers: { business: 'ok', topic: 'Something else entirely' } }, 'q_topic');
+  await bad({ answers: { issue: '' } }, 'q_issue');
+  await bad({ answers: { issue: '   ' } }, 'q_issue');
   await bad({ slot: 'tomorrow' }, 'slot');
   await bad({ slot: '2026-12-09T14:00:00Z' }, 'slot');
   assert.equal((await rows()).length, 0);
@@ -248,15 +250,14 @@ test('header injection in the name cannot add email headers', async () => {
 });
 
 test('per-email daily cap: the fourth booking in a day is refused', async () => {
-  for (const [n, slot] of [SLOT, SLOT2, SLOT3].entries()) assert.equal((await create(form({ slot }), env(), { 'CF-Connecting-IP': `203.0.113.${n + 20}` })).status, 200);
-  const res = await create(form({ slot: SLOT4 }), env(), { 'CF-Connecting-IP': '203.0.113.99' });
+  for (const [n, slot] of HOURLY.slice(0, 3).entries()) assert.equal((await create(form({ slot }), env(), { 'CF-Connecting-IP': `203.0.113.${n + 20}` })).status, 200);
+  const res = await create(form({ slot: HOURLY[3] }), env(), { 'CF-Connecting-IP': '203.0.113.99' });
   assert.equal(res.status, 429); assert.equal(((await res.json()) as any).error, 'daily_limit');
 });
 
 test('per-IP hourly cap', async () => {
-  const slots = [SLOT, SLOT2, SLOT3, SLOT4, '2026-12-09T16:00:00.000Z', '2026-12-09T16:30:00.000Z'];
   const statuses: number[] = [];
-  for (const [n, slot] of slots.entries()) statuses.push((await create(form({ slot, email: `ip${n}@example.invalid` }))).status);
+  for (const [n, slot] of HOURLY.entries()) statuses.push((await create(form({ slot, email: `ip${n}@example.invalid` }))).status);
   assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);
 });
 
@@ -309,12 +310,34 @@ test('slots: open times only, no busy time, no held time, grouped by Toronto day
   const wed = out.days.find((d: any) => d.date === '2026-12-09');
   assert.ok(!wed.slots.includes('2026-12-09T14:00:00.000Z') && !wed.slots.includes('2026-12-09T14:30:00.000Z'), 'busy 9:00 and 9:30 are gone');
   assert.ok(!wed.slots.includes('2026-12-09T15:00:00.000Z'), 'the held 10:00 is gone');
-  assert.ok(wed.slots.includes('2026-12-09T15:30:00.000Z'));
-  assert.equal(out.days[0].date, '2026-12-07'); assert.equal(out.days[0].slots[0], '2026-12-07T19:00:00.000Z');
+  assert.ok(!wed.slots.includes('2026-12-09T15:30:00.000Z'), 'the 30 minute break after the held call');
+  assert.ok(wed.slots.includes('2026-12-09T16:00:00.000Z'), '11:00 is open again');
+  // Monday 10:00 plus 8 hours is after 5 p.m., so the list starts at 9:00 on Tuesday.
+  assert.equal(out.days[0].date, '2026-12-08'); assert.equal(out.days[0].slots[0], '2026-12-08T14:00:00.000Z');
   assert.ok(out.days.every((d: any) => d.slots.length > 0));
   assert.equal(world.calls.filter((c) => c.includes('freeBusy')).length, 1);
   await slotsGet({ request: new Request(`${ORIGIN}/api/booking/slots`), env: env() });
   assert.equal(world.calls.filter((c) => c.includes('freeBusy')).length, 1, 'a second list inside 20 seconds reuses the calendar answer');
+});
+
+test('the 30 minute break: a booked call closes the times either side, on the list and on create', async () => {
+  assert.equal((await create(form({ slot: SLOT2 }))).status, 200); // Wednesday 09:30
+  const wed = ((await (await slotsGet({ request: new Request(`${ORIGIN}/api/booking/slots`), env: env() })).json()) as any).days.find((d: any) => d.date === '2026-12-09');
+  for (const t of [SLOT, SLOT2, SLOT3]) assert.ok(!wed.slots.includes(t), `${t} is closed`);
+  assert.ok(wed.slots.includes(SLOT4), '10:30 is open: a full 30 minutes after the 9:30 call ends');
+  world.busy = []; // even if the calendar has not caught up, the database keeps the break
+  for (const slot of [SLOT, SLOT3]) {
+    const res = await create(form({ slot, email: `n${slot.slice(11, 13)}@example.invalid` }));
+    assert.equal(res.status, 409); assert.equal(((await res.json()) as any).error, 'slot_unavailable');
+  }
+  assert.equal((await create(form({ slot: SLOT4, email: 'later@example.invalid' }))).status, 200);
+});
+
+test('two visitors taking neighbouring times at once: exactly one wins', async () => {
+  world.insertDelayMs = 30;
+  const [a, b] = await Promise.all([create(form({ slot: SLOT, email: 'a@example.invalid' })), create(form({ slot: SLOT2, email: 'b@example.invalid' }))]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal(world.events.size, 1);
 });
 
 test('slots: a calendar that comes back unreadable is a failure, not "everything is free"', async () => {
@@ -344,4 +367,42 @@ test('database: the partial unique index blocks two active rows on one start but
   const idx = (await ctx.db.prepare("PRAGMA index_list('bookings')").all()).results as any[];
   assert.ok(idx.some((i) => i.name === 'uq_bookings_active_host_slot' && i.unique === 1 && i.partial === 1));
   await assert.rejects(ctx.db.prepare(`INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm) VALUES ('z','x','x','y','x','nonsense','n','e','e')`).run(), /CHECK/);
+});
+
+// Landing-page labels (owner decision 2026-12-07): /book-a-call/?from=<label>, listed in src/data/bookingSources.ts.
+test('a listed landing label: the issue question is not required, and the owner sees where they came from', async () => {
+  const res = await create(form({ from: 'post-quantum', answers: {} }));
+  assert.equal(res.status, 200);
+  const [row] = await rows();
+  assert.deepEqual(JSON.parse(row.answers_json), { issue: '', from_page: 'post-quantum' });
+  const [toVisitor, toOwner] = world.sent;
+  assert.match(toOwner.text, /Came from: Post-quantum encryption landing page \(\?from=post-quantum\)/);
+  assert.match(toOwner.text, /\(not asked: came from a landing page\)/);
+  assert.ok(!/landing|from=/.test(toVisitor.text), 'the visitor email does not mention where they came from');
+  const ev = [...world.events.values()][0].body;
+  assert.match(ev.description, /Topic: Getting ready for post-quantum encryption/);
+  assert.ok(!/landing|from=/.test(ev.description), 'the event the visitor sees does not mention where they came from');
+});
+
+test('an unlisted or hostile from value is ignored: the question stays required and nothing of it is kept', async () => {
+  for (const from of ['not-a-landing-page', 'Post-Quantum', 'x@example.invalid', 'post-quantum\r\nBcc: x@example.invalid', 'constructor', '__proto__', ['post-quantum'], 42]) {
+    const res = await create(form({ from, answers: {} }));
+    assert.equal(res.status, 400, String(from)); assert.equal(((await res.json()) as any).fields.q_issue, 'This question needs an answer.');
+  }
+  const hostile = 'hostile-sender@evil.invalid\r\nBcc: evil@evil.invalid';
+  assert.equal((await create(form({ from: hostile }))).status, 200);
+  const [row] = await rows();
+  const everything = JSON.stringify(row) + world.sent.map((m) => m.subject + m.text).join('') + JSON.stringify([...world.events.values()]);
+  assert.ok(!everything.includes('evil.invalid') && !everything.includes('from_page'), 'the hostile value is nowhere, and no label was stored');
+  assert.match(world.sent[1].text, /Came from: the booking page directly/);
+});
+
+test('real-world email addresses are accepted, including a plus tag (owner check, 2026-12-07)', async () => {
+  const ok = ['first.last+tag@example.invalid', 'a+b+c@sub.example.invalid', "o'brien@example.invalid", 'UPPER.Case@Example.Invalid', 'x_y-z@example.co.invalid'];
+  for (const [n, email] of ok.entries()) {
+    const res = await create(form({ email, slot: HOURLY[n] }), env(), { 'CF-Connecting-IP': `203.0.113.${n + 60}` });
+    assert.equal(res.status, 200, email);
+  }
+  const [row] = await rows();
+  assert.equal(row.email_norm, 'first.last+tag@example.invalid', 'the plus tag is kept, not stripped');
 });

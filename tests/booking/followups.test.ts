@@ -23,7 +23,7 @@ beforeEach(async () => {
 
 const form = (over: Record<string, unknown> = {}) => ({
   name: 'Test Person', email: 'limit.person@example.invalid', company: '', slot: SLOT, ackPromo: true, turnstileToken: 'dummy-token', retryKey: 'test-retry-key-aaaaaaaaaaaaaaaa',
-  answers: { business: 'We run a small clinic.', topic: 'Not sure yet', goal: '' }, ...over,
+  answers: { issue: 'Our phone system keeps dropping calls.' }, ...over,
 });
 const env = (extra = {}) => baseEnv(ctx.db, extra);
 const create = (body: unknown, e = env()) => onRequestPost({ request: post('/api/booking/create', body), env: e });
