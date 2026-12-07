@@ -20,7 +20,7 @@ timeline:
     - date: 2026-03-15
       figure: 200 days
       value: 200
-      text: Public certificates last 200 days at most. Each one renews at least twice a year.
+      text: Public certificates last 200 days at most. Each one renews about twice a year.
     - date: 2027-03-15
       figure: 100 days
       value: 100
