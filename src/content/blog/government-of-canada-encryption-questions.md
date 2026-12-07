@@ -24,13 +24,13 @@ The second is the Cyber Centre's roadmap for federal systems. It sets three mile
 
 The Cyber Centre publishes example clauses that departments can adapt ([Cyber Centre, ITSM.00.501, September 2025](https://www.cyber.gc.ca/en/guidance/recommended-contract-clauses-cryptography-itsm00501)). Two of them are the ones to read closely. They say that by the end of 2026, cryptographic modules that handle key establishment (how two systems agree on a secret key) and digital signatures must support post-quantum cryptography in line with the Cyber Centre's guidance.
 
-The page calls these examples. A department may use them as written, change them, or write its own. Read the actual clauses in each solicitation. Do not assume the example text applies.
+The page calls these examples, and says the same needs may be met with different contract wording. Read the actual clauses in each solicitation. Do not assume the example text applies.
 
 ## Does this create a deadline for my company?
 
 Not directly. The Treasury Board notice puts the obligation on departments and Shared Services Canada. It does not set a date by which vendors must be ready.
 
-In practice, a department that has to show its contracts include these clauses will want suppliers who can answer them. If the example clauses are used, the end of 2026 is a date written into your contract, and it is close.
+In practice, a department that has to show its contracts include these clauses will want suppliers who can answer them. If the example clauses are used, the end of 2026 is a date written into your contract, and it is only weeks away.
 
 ## What questions should a supplier be ready to answer?
 

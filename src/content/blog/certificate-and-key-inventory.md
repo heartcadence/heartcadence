@@ -6,7 +6,7 @@ author: Heart Cadence Inc.
 tags: [certificates, post-quantum, encryption]
 draft: true
 ---
-The first step toward post-quantum readiness is a list of every certificate and key your business uses, where each one lives, and who owns it. The Canadian Centre for Cyber Security puts this inventory at the top of its advice for organizations. It is also the step that fixes most certificate outages, so the work pays off before any quantum computer arrives.
+The first step toward post-quantum readiness is a list of every certificate and key your business uses, where each one lives, and who owns it. The Canadian Centre for Cyber Security puts this inventory at the top of its advice for organizations. It is also the step that prevents many certificate outages, so the work pays off before any quantum computer arrives.
 
 ## Why start with an inventory?
 
@@ -51,7 +51,7 @@ For a small or mid-sized business, that comes down to a few habits:
 
 1. Know where each certificate and key is (the inventory).
 2. Renew and replace certificates through a process you have practised, ideally automatic.
-3. Ask vendors whether their products can change algorithms by configuration or only by an upgrade. The Cyber Centre suggests asking this question and planning to replace products that cannot change ([ITSAP.40.018](https://www.cyber.gc.ca/en/guidance/guidance-becoming-cryptographically-agile-itsap40018)).
+3. Ask vendors whether their products can change algorithms by configuration or only by an upgrade. The Cyber Centre suggests asking how each vendor supports changing algorithms, and planning a transition for any product that cannot ([ITSAP.40.018](https://www.cyber.gc.ca/en/guidance/guidance-becoming-cryptographically-agile-itsap40018)).
 4. Write agility into what you buy next.
 
 A business that can replace a certificate on every system in a day, without an outage, is in good shape for the post-quantum move. One that cannot is the business that will struggle at 47 days.
