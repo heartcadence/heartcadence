@@ -13,7 +13,7 @@ export const BOOKING_COPY = {
   // The owner approved the privacy page wording (src/pages/privacy.astro), including the booking line, on 2026-12-06.
   privacyApproved: true,
 
-  // The visible steps, in order. "About your call" is left out for a visitor from a listed landing page (bookingSources.ts).
+  // The steps shown, in order. "About your call" is left out for a visitor from a listed landing page (bookingSources.ts).
   stepLabels: { details: 'About you', issue: 'About your call', time: 'Pick a time', confirm: 'Confirm' },
 
   intro: 'Choose a time that suits you. The call is a promotional free call, about 30 minutes, with a technology consultant.',

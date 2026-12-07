@@ -298,12 +298,13 @@ if (dataEl && app) {
         $('#e-slot')!.textContent = '';
       }));
   }
-  // A phone turned sideways (or a resized window) changes how many days fit: redraw, keeping the chosen time in view.
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => { if (S.step === 'time' && $('#bk-cal') && perPage() !== lastPerPage) { S.page = -1; drawCalendar(); } }, 150);
-  });
+  // A phone turned sideways (or a wider or narrower window) changes how many days fit: redraw, keeping the chosen time in view.
+  // Watches the booking box itself. (No CSS class names in this comment: the site's stylesheet scans source text.)
+  let sizeTimer = 0;
+  new ResizeObserver(() => {
+    clearTimeout(sizeTimer);
+    sizeTimer = window.setTimeout(() => { if (S.step === 'time' && $('#bk-cal') && perPage() !== lastPerPage) { S.page = -1; drawCalendar(); } }, 150);
+  }).observe(app);
 
   function mountTurnstile() {
     const host = $<HTMLElement>('#bk-ts');
