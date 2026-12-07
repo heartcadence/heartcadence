@@ -22,7 +22,7 @@ Most teams know about the certificate on the main website. The others are easy t
 - **Network gear.** Load balancers, firewalls, VPN gateways and Wi-Fi controllers. Their admin screens often have certificates of their own.
 - **Cloud services.** Certificates stored in AWS, Azure or a software-as-a-service console, set up by whoever needed one at the time.
 - **Internal certificates.** Certificates your own certificate authority issues, often Microsoft Active Directory Certificate Services. They secure internal apps, Wi-Fi, VPN and laptops. The public limits do not apply to them, so they tend to have long lives and no one watching them.
-- **SSH keys.** These let staff, vendors and scripts log in to servers and network devices. They are often not tied to a certificate and have no end date, so a key can keep working years after the person who made it has left.
+- **SSH keys.** These let staff, vendors and scripts log in to servers and network devices. Unlike certificates, a standard SSH key has no end date, so it keeps working until someone removes it.
 - **Code signing certificates.** They prove your software and scripts came from you. If one expires, signing new releases fails. If its key is stolen, someone else can sign software as you.
 - **Email certificates (S/MIME).** These let staff sign and encrypt email so the recipient knows who sent it.
 - **Phone systems and contact centres.** Certificates secure the connection to your phone carrier (the SIP trunk), encrypt calls, and connect phones and softphones to admin portals and your CRM. When one expires, phones can stop registering.

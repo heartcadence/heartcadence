@@ -1,6 +1,6 @@
 ---
 title: "Selling to the Government of Canada? Expect encryption questions"
-description: "Since April 1, 2026, federal contracts with a digital component carry post-quantum clauses. What the rules say, and what a supplier should have ready."
+description: "Since April 1, 2026, new federal contracts with a digital component carry post-quantum clauses. What the rules say, and what a supplier should have ready."
 publishedDate: 2026-12-07
 author: Heart Cadence Inc.
 tags: [post-quantum, government-contracts, encryption]

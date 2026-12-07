@@ -35,7 +35,7 @@ From ManageEngine's own pages:
 
 Build 7220 also split the product into two editions, Standard and Enterprise. According to the release notes, Standard covers certificate discovery, deployment, renewal and ACME integration. Enterprise adds public and private certificate authority integrations, post-quantum support, SSH key management and secrets management, among other features ([release notes](https://www.manageengine.com/key-manager/release-notes.html)).
 
-So if post-quantum certificates or SSH keys are part of why you are looking, you are looking at Enterprise. We do not quote prices here. Ask us for a quote that fits your list.
+So if post-quantum certificates or SSH keys are part of why you are looking, you are looking at Enterprise.
 
 ## Where does it stop?
 
