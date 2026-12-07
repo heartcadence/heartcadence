@@ -32,11 +32,9 @@ const isCurrent = (href: string) =>
             >{item.label}</a>
           </li>
         ))}
-        <li>
-          {lang === 'fr'
-            ? <a href="/" lang="en" class="text-text no-underline hover:text-link">English</a>
-            : <a href="/fr/" lang="fr" class="text-text no-underline hover:text-link">Français</a>}
-        </li>
+        {lang === 'fr' && (
+          <li><a href="/" lang="en" class="text-text no-underline hover:text-link">English</a></li>
+        )}
       </ul>
     </nav>
     )}{/* END landing */}
@@ -72,11 +70,9 @@ const isCurrent = (href: string) =>
         </li>
       ))}
       <li><a href="/book-a-call/" class="block py-3 font-semibold no-underline">Book a call</a></li>
-      <li>
-        {lang === 'fr'
-          ? <a href="/" lang="en" class="block py-3 text-text no-underline">English</a>
-          : <a href="/fr/" lang="fr" class="block py-3 text-text no-underline">Français</a>}
-      </li>
+      {lang === 'fr' && (
+        <li><a href="/" lang="en" class="block py-3 text-text no-underline">English</a></li>
+      )}
     </ul>
   </nav>
   )}{/* END landing */}
