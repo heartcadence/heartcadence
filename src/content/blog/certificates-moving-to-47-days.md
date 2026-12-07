@@ -57,7 +57,7 @@ The ones nobody remembers. In most organizations that means:
 - phone systems and contact centre platforms, which use certificates for calls and integrations
 - internal servers and devices that talk to each other with certificates issued in-house
 
-Public certificates get the new limits first. Internal certificates are not covered by the ballot, but they are where the Ericsson and Equifax failures sat.
+Public certificates get the new limits first. Internal certificates are not covered by the ballot, but they expire too: the O2 outage came from a certificate inside network software, not on a website.
 
 ## What should a team do now?
 
@@ -68,7 +68,7 @@ Start with a list, not a tool.
 3. Automate renewal where you can. Many certificate authorities support ACME, a standard way for a server to request and install its own renewed certificate.
 4. Watch what you cannot automate. Some devices still need a person to install a new certificate. Those need alerts well before the end date.
 
-The same list is the first step of a post-quantum plan. When the time comes to move to new encryption, you will need to know where every certificate and key lives. We cover that in [Start with an inventory: the certificates and keys you forgot](/blog/certificate-and-key-inventory/).
+The same list is the first step of a post-quantum plan. When the time comes to move to new encryption, you will need to know where every certificate and key lives.
 
 ## How can Heart Cadence help?
 
