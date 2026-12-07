@@ -9,6 +9,10 @@ import { SITE } from '../site';
 import Analytics from '../components/analytics/Analytics.astro'; // an empty stand-in when the switch is off: src/integrations/analytics.ts
 import { analytics } from '../lib/analytics-config';
 // END analytics
+// BEGIN announcement
+import AnnouncementBar from '../components/announcement/AnnouncementBar.astro';
+import { announcementOn, viaScript, viaStyle } from '../lib/announcement';
+// END announcement
 
 interface Props {
   title: string;
@@ -26,6 +30,9 @@ interface Props {
   // BEGIN landing
   variant?: 'standard' | 'focused'; // 'focused' simplifies the header for ad landing pages
   // END landing
+  // BEGIN announcement
+  announcement?: boolean; // show the announcement banner (src/data/announcement.ts) above the header
+  // END announcement
 }
 
 const { title, description = SITE.description, lang = 'en', noindex = false } = Astro.props;
@@ -37,6 +44,10 @@ const ogImageUrl = new URL(ogImage ?? '/images/heart-cadence-logo.png', SITE.url
 const analyticsOn = analytics().enabled;
 // END analytics
 const fullTitle = Astro.url.pathname === '/' ? `${SITE.name} | Technology and customer experience for Canadian businesses` : `${title} | ${SITE.name}`;
+// BEGIN announcement
+// A focused page shows the full menu to visitors who came from the banner (?via=home-banner): see src/lib/announcement.ts.
+const viaNav = Astro.props.variant === 'focused' && announcementOn();
+// END announcement
 // BEGIN blog
 const canonical = Astro.props.canonicalUrl ?? new URL(Astro.url.pathname, SITE.url).href;
 // END blog
@@ -47,6 +58,10 @@ const canonical = Astro.props.canonicalUrl ?? new URL(Astro.url.pathname, SITE.u
 <html lang={lang} data-theme="light">
   <head>
     <ThemeScript />
+    {/* BEGIN announcement */}
+    {viaNav && <script is:inline set:html={viaScript} />}
+    {viaNav && <style is:inline set:html={viaStyle} />}
+    {/* END announcement */}
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
@@ -78,6 +93,9 @@ const canonical = Astro.props.canonicalUrl ?? new URL(Astro.url.pathname, SITE.u
   </head>
   <body class="min-h-screen flex flex-col">
     <a class="skip-link" href="#main">{lang === 'fr' ? 'Passer au contenu' : 'Skip to content'}</a>
+    {/* BEGIN announcement */}
+    {Astro.props.announcement && <AnnouncementBar />}
+    {/* END announcement */}
     {/* BEGIN landing */}
     <Header lang={lang} variant={Astro.props.variant} />
     {/* END landing */}
