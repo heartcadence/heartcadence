@@ -3,6 +3,7 @@
 // Brand voice: plain, short sentences, no em dashes, no exclamation marks.
 import { BOOKING_QUESTIONS } from '../../../src/data/bookingQuestions.ts';
 import { BOOKING_COPY } from '../../../src/data/bookingCopy.ts';
+import { BOOKING_SOURCES } from '../../../src/data/bookingSources.ts';
 import { BOOKING } from './config.ts';
 
 // One formatter per zone and style, created once (the free plan allows 10 ms of CPU).
@@ -21,6 +22,8 @@ export interface EmailInput {
   email: string;
   company: string;
   answers: Record<string, string>;
+  /** A listed landing-page label, or empty. */
+  from: string;
   startMs: number;
   endMs: number;
   meetUrl: string | null;
@@ -63,14 +66,21 @@ export function ownerNoticeEmail(i: EmailInput): { subject: string; text: string
     `When: ${whenText(i.startMs, i.endMs)}`,
     `Video link: ${i.meetUrl ?? '(none)'}`,
     '',
+    `Came from: ${cameFrom(i)}`,
+    '',
     'Their answers:',
-    ...BOOKING_QUESTIONS.map((q) => `- ${q.label.replace(/^PLACEHOLDER: /, '')} ${i.answers[q.id] || '(no answer)'}`),
+    ...answerLines(i, '- '),
     '',
     `Booking reference: ${i.id} (D1 table bookings)`,
     'Reply to this email to write to them directly.',
   ];
   return { subject: `${label(i.testLabel)}New booking: ${i.name}, ${whenText(i.startMs, i.endMs)}`, text: lines.join('\n') };
 }
+
+// The landing page, from the listed labels only. A visitor from one skips the questions, so say so instead of "(no answer)".
+const cameFrom = (i: EmailInput): string => (i.from ? `${BOOKING_SOURCES[i.from]?.description ?? i.from} (?from=${i.from})` : 'the booking page directly');
+const answerLines = (i: EmailInput, bullet: string): string[] =>
+  BOOKING_QUESTIONS.map((q) => `${bullet}${q.label} ${i.answers[q.id] || (i.from ? '(not asked: came from a landing page)' : '(no answer)')}`);
 
 export const eventSummary = (i: EmailInput): string => `${label(i.testLabel)}Promotional free call: ${i.name}`;
 
@@ -82,7 +92,8 @@ export function eventDescription(i: EmailInput): string {
     `Company: ${i.company || '(not given)'}`,
     `Email: ${i.email}`,
     '',
-    ...BOOKING_QUESTIONS.map((q) => `${q.label.replace(/^PLACEHOLDER: /, '')} ${i.answers[q.id] || '(no answer)'}`),
+    // The visitor sees this event too: a topic line for landing-page visitors, never where they came from.
+    ...(i.from ? [`Topic: ${BOOKING_SOURCES[i.from]?.topic ?? ''}`] : answerLines(i, '')),
     '',
     `Reference: ${i.id}`,
   ].join('\n');

@@ -1,21 +1,23 @@
-// Booking flow engine. Steps, with no payment step:
-//   1 About your call (questions)  2 Your details + promotion acknowledgement  3 Pick a time  4 Booked
+// Booking flow engine. Steps (owner's order, 2026-12-07), with no payment step:
+//   Your details -> About your call (skipped for a listed ?from= landing label) -> Pick a time -> Confirm (price screen,
+//   acknowledgement, Turnstile, Book) -> Booked. Steps are named, not numbered, because the second one may be skipped.
 // Talks to /api/booking/slots and /api/booking/create. Keeps everything in memory only: nothing is stored in the browser.
 // track('booking_confirmed') fires only after the server has said the booking is confirmed.
 import { track } from '../lib/track';
 
 interface Question { id: string; label: string; help?: string; type: 'text' | 'textarea' | 'select'; required: boolean; maxLength: number; options?: string[] }
 interface Copy {
-  stepLabels: string[];
+  stepLabels: Record<'details' | 'issue' | 'time' | 'confirm', string>;
   intro: string;
   questions: { heading: string; lead: string };
   details: { heading: string; lead: string };
-  promo: { heading: string; normalPrice: string; promoLabel: string; body: string; acknowledge: string };
+  promo: { heading: string; normalPrice: string; promoLabel: string; total: string; body: string; acknowledge: string };
   time: { heading: string; lead: string; empty: string };
   confirmed: { heading: string; emailSent: string; emailNotSent: string };
   errors: Record<'unavailable' | 'slotTaken' | 'tooMany' | 'check' | 'robot' | 'busy', string>;
 }
-interface Data { copy: Copy; questions: Question[]; siteKey: string; email: string; draft: boolean }
+interface Data { copy: Copy; questions: Question[]; sources: string[]; siteKey: string; email: string; draft: boolean }
+type Step = 'details' | 'issue' | 'time' | 'confirm' | 'done';
 interface Day { date: string; slots: string[] }
 interface Slots { timeZone: string; slotMinutes: number; days: Day[] }
 interface Confirmed { start: string; end: string; meetUrl: string | null; emailed: boolean; replay: boolean }
@@ -30,11 +32,16 @@ const dataEl = document.getElementById('bk-data');
 const app = document.getElementById('bk-app');
 
 if (dataEl && app) {
-  const { copy, questions, siteKey, email: supportEmail, draft } = JSON.parse(dataEl.textContent || '{}') as Data;
+  const { copy, questions, sources, siteKey, email: supportEmail, draft } = JSON.parse(dataEl.textContent || '{}') as Data;
   const mailto = `mailto:${supportEmail}?subject=Book%20a%20call`;
+  // The landing page the visitor came from, only if it is a listed label. Anything else in the address is dropped here.
+  const fromParam = new URLSearchParams(location.search).get('from') ?? '';
+  const from = sources.includes(fromParam) ? fromParam : '';
+  const steps: Exclude<Step, 'done'>[] = from ? ['details', 'time', 'confirm'] : ['details', 'issue', 'time', 'confirm'];
+  const prev = (step: Step): Step => steps[Math.max(0, steps.indexOf(step as Exclude<Step, 'done'>) - 1)];
 
   const S = {
-    step: 0,
+    step: 'details' as Step,
     answers: {} as Record<string, string>,
     name: '', email: '', company: '', website: '', ack: false,
     slots: null as Slots | null,
@@ -57,21 +64,23 @@ if (dataEl && app) {
   const err = (key: string) => (S.errors[key] ? `<p class="bk-err" id="e-${key}">${esc(S.errors[key])}</p>` : `<p class="bk-err" id="e-${key}"></p>`);
   const inv = (key: string) => (S.errors[key] ? ` aria-invalid="true" aria-describedby="e-${key}"` : '');
 
-  const stepsHtml = () =>
-    `<ol class="bk-steps" aria-label="Progress">${copy.stepLabels
-      .map((l, i) => `<li${i === S.step ? ' aria-current="step"' : ''}${i < S.step ? ' data-done="true"' : ''}><span aria-hidden="true">${i < S.step ? '&#10003;' : i + 1}</span>${esc(l)}</li>`)
+  const stepsHtml = () => {
+    const at = steps.indexOf(S.step as Exclude<Step, 'done'>);
+    return `<ol class="bk-steps" aria-label="Progress">${steps
+      .map((name, i) => `<li${i === at ? ' aria-current="step"' : ''}${i < at ? ' data-done="true"' : ''}><span aria-hidden="true">${i < at ? '&#10003;' : i + 1}</span>${esc(copy.stepLabels[name])}</li>`)
       .join('')}</ol>`;
+  };
   const alertHtml = () => (S.alert ? `<div class="bk-alert" role="alert">${esc(S.alert)} <a href="${mailto}">${esc(supportEmail)}</a></div>` : '');
   const alertPlain = () => (S.alert ? `<div class="bk-alert" role="alert">${esc(S.alert)}</div>` : '');
   const draftHtml = () => (draft ? `<p class="bk-draft">Draft: the wording and questions in this booking flow are placeholders while it is tested.</p>` : '');
 
   function show(html: string) {
-    app!.innerHTML = `<div class="bk-screen">${draftHtml()}${S.step < 3 ? stepsHtml() : ''}${html}</div>`;
+    app!.innerHTML = `<div class="bk-screen">${draftHtml()}${S.step !== 'done' ? stepsHtml() : ''}${html}</div>`;
     const h = $<HTMLElement>('h3.bk-h');
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: false }); }
   }
 
-  /* ---------- Step 1: questions ---------- */
+  /* ---------- About your call (questions) ---------- */
   function fieldHtml(q: Question): string {
     const id = `q_${q.id}`;
     const value = S.answers[q.id] ?? '';
@@ -88,24 +97,27 @@ if (dataEl && app) {
       <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.questions.heading)}</h3>
       <p class="bk-lead">${esc(copy.questions.lead)}</p>
       <form id="bk-f0" novalidate>${questions.map(fieldHtml).join('')}
-        <div class="bk-row"><button type="submit" class="btn-primary">Next</button></div>
+        <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="submit" class="btn-primary">Pick a time</button></div>
       </form>`);
+    $('#bk-back')!.addEventListener('click', () => { readQuestions(); S.errors = {}; S.step = 'details'; renderDetails(); });
     $<HTMLFormElement>('#bk-f0')!.addEventListener('submit', (e) => {
       e.preventDefault();
       S.errors = {};
-      for (const q of questions) {
-        const el = $<HTMLInputElement>(`#q_${q.id}`)!;
-        S.answers[q.id] = el.value.trim();
-        if (q.required && !S.answers[q.id]) S.errors[`q_${q.id}`] = 'This question needs an answer.';
-      }
+      readQuestions();
+      for (const q of questions) if (q.required && !S.answers[q.id]) S.errors[`q_${q.id}`] = 'This question needs an answer.';
       if (Object.keys(S.errors).length) { renderQuestions(); focusFirstError(); return; }
-      S.step = 1; renderDetails();
+      S.step = 'time'; S.alert = ''; void renderTime();
     });
   }
+  function readQuestions() {
+    for (const q of questions) {
+      const el = $<HTMLInputElement>(`#q_${q.id}`);
+      if (el) S.answers[q.id] = el.value.trim();
+    }
+  }
 
-  /* ---------- Step 2: details and promotion ---------- */
+  /* ---------- Your details ---------- */
   function renderDetails() {
-    const p = copy.promo;
     show(`
       <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.details.heading)}</h3>
       <p class="bk-lead">${esc(copy.details.lead)}</p>
@@ -113,38 +125,29 @@ if (dataEl && app) {
         <div class="bk-field"><label for="d-name">Your name</label><input type="text" id="d-name" autocomplete="name" maxlength="120" value="${esc(S.name)}"${inv('name')}>${err('name')}</div>
         <div class="bk-field"><label for="d-email">Email address</label><input type="email" id="d-email" autocomplete="email" maxlength="254" value="${esc(S.email)}"${inv('email')}>${err('email')}</div>
         <div class="bk-field"><label for="d-company">Company <span class="bk-help">(optional)</span></label><input type="text" id="d-company" autocomplete="organization" maxlength="160" value="${esc(S.company)}"></div>
-        <div class="bk-hp" aria-hidden="true"><label for="d-web">Leave this empty</label><input type="text" id="d-web" tabindex="-1" autocomplete="off" value=""></div>
-        <div class="bk-promo">
-          <h3>${esc(p.heading)}</h3>
-          <div><s>${esc(p.normalPrice)}</s><strong>${esc(p.promoLabel)}</strong></div>
-          <p>${esc(p.body)}</p>
-          <label class="bk-check" for="d-ack"><input type="checkbox" id="d-ack"${S.ack ? ' checked' : ''}${inv('ackPromo')}><span>${esc(p.acknowledge)}</span></label>
-          ${err('ackPromo')}
-        </div>
+        <div class="bk-hp" aria-hidden="true"><label for="d-web">Leave this empty</label><input type="text" id="d-web" tabindex="-1" autocomplete="off" value="${esc(S.website)}"></div>
         <p class="bk-small">We use these details to book and run the call. See our <a href="/privacy/">privacy policy</a>.</p>
-        <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="submit" class="btn-primary">Pick a time</button></div>
+        <div class="bk-row"><button type="submit" class="btn-primary">Next</button></div>
       </form>`);
-    $('#bk-back')!.addEventListener('click', () => { readDetails(); S.step = 0; S.errors = {}; renderQuestions(); });
     $<HTMLFormElement>('#bk-f1')!.addEventListener('submit', (e) => {
       e.preventDefault();
       readDetails();
       S.errors = {};
       if (!S.name) S.errors.name = 'Enter your name.';
       if (!/^[^\s@<>",;()\\]+@[^\s@<>",;()\\]+\.[^\s@<>",;()\\]{2,}$/.test(S.email) || S.email.includes('..')) S.errors.email = 'Enter a valid email address.';
-      if (!S.ack) S.errors.ackPromo = 'Please confirm to continue.';
       if (Object.keys(S.errors).length) { renderDetails(); focusFirstError(); return; }
-      S.step = 2; S.alert = ''; renderTime();
+      S.alert = '';
+      if (from) { S.step = 'time'; void renderTime(); } else { S.step = 'issue'; renderQuestions(); }
     });
   }
   function readDetails() {
     S.name = ($<HTMLInputElement>('#d-name')?.value ?? S.name).trim();
     S.email = ($<HTMLInputElement>('#d-email')?.value ?? S.email).trim();
     S.company = ($<HTMLInputElement>('#d-company')?.value ?? S.company).trim();
-    S.website = $<HTMLInputElement>('#d-web')?.value ?? '';
-    S.ack = $<HTMLInputElement>('#d-ack')?.checked ?? S.ack;
+    S.website = $<HTMLInputElement>('#d-web')?.value ?? S.website;
   }
 
-  /* ---------- Step 3: pick a time ---------- */
+  /* ---------- Pick a time ---------- */
   const zone = () => S.slots?.timeZone ?? 'America/Toronto';
   const fmt = {
     day: (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso)),
@@ -181,7 +184,7 @@ if (dataEl && app) {
     if (S.slotsError || !S.slots) {
       S.alert = copy.errors.unavailable;
       show(`<h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3>${alertHtml()}<div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-retry">Try again</button></div>`);
-      $('#bk-back')!.addEventListener('click', () => { S.step = 1; S.alert = ''; renderDetails(); });
+      $('#bk-back')!.addEventListener('click', goBackFromTime);
       $('#bk-retry')!.addEventListener('click', () => { S.alert = ''; void renderTime(); });
       return;
     }
@@ -200,18 +203,45 @@ if (dataEl && app) {
       <div id="bk-tw"></div>
       <p class="bk-chosen" id="bk-chosen">${S.slot ? esc(labelFor(S.slot)) : ''}</p>
       ${err('slot')}
-      <div id="bk-ts" class="bk-turnstile"></div>
-      ${err('turnstile')}
-      <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-book">Book this time</button></div>`);
+      <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-next">Next</button></div>`);
     drawTimes();
-    // Changing the day redraws only the list of times, so the Turnstile check below is not thrown away.
+    // Changing the day redraws only the list of times.
     app!.querySelectorAll<HTMLButtonElement>('.bk-day').forEach((b) =>
       b.addEventListener('click', () => {
         S.day = b.dataset.day!;
         app!.querySelectorAll<HTMLButtonElement>('.bk-day').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         drawTimes();
       }));
-    $('#bk-back')!.addEventListener('click', () => { S.step = 1; S.alert = ''; renderDetails(); });
+    $('#bk-back')!.addEventListener('click', goBackFromTime);
+    $('#bk-next')!.addEventListener('click', () => {
+      if (!S.slot) { $('#e-slot')!.textContent = 'Pick a time.'; return; }
+      S.alert = ''; S.errors = {}; S.step = 'confirm'; renderConfirm();
+    });
+  }
+  function goBackFromTime() {
+    S.alert = ''; S.errors = {}; S.step = prev('time');
+    if (S.step === 'issue') renderQuestions(); else renderDetails();
+  }
+
+  /* ---------- Confirm: the price screen, then Book ---------- */
+  function renderConfirm() {
+    const p = copy.promo;
+    show(`
+      <h3 class="bk-h" style="font-size:1.5rem">${esc(p.heading)}</h3>
+      ${alertPlain()}
+      <p class="bk-when">${esc(labelFor(S.slot))}</p>
+      <div class="bk-promo">
+        <div><s>${esc(p.normalPrice)}</s><strong>${esc(p.promoLabel)}</strong></div>
+        <p><strong>${esc(p.total)}</strong></p>
+        <p>${esc(p.body)}</p>
+        <label class="bk-check" for="d-ack"><input type="checkbox" id="d-ack"${S.ack ? ' checked' : ''}${inv('ackPromo')}><span>${esc(p.acknowledge)}</span></label>
+        ${err('ackPromo')}
+      </div>
+      <div id="bk-ts" class="bk-turnstile"></div>
+      ${err('turnstile')}
+      <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-book">Book this time</button></div>`);
+    $<HTMLInputElement>('#d-ack')!.addEventListener('change', (e) => { S.ack = (e.target as HTMLInputElement).checked; });
+    $('#bk-back')!.addEventListener('click', () => { S.alert = ''; S.errors = {}; S.step = 'time'; drawTime(); });
     $('#bk-book')!.addEventListener('click', () => void submit());
     mountTurnstile();
   }
@@ -262,8 +292,9 @@ if (dataEl && app) {
   async function submit() {
     if (S.busy) return;
     S.errors = {};
-    $('#e-slot')!.textContent = ''; $('#e-turnstile')!.textContent = '';
-    if (!S.slot) { $('#e-slot')!.textContent = 'Pick a time.'; return; }
+    $('#e-ackPromo')!.textContent = ''; $('#e-turnstile')!.textContent = '';
+    S.ack = $<HTMLInputElement>('#d-ack')?.checked ?? S.ack;
+    if (!S.ack) { $('#e-ackPromo')!.textContent = 'Please confirm to continue.'; return; }
     if (!S.token) { $('#e-turnstile')!.textContent = copy.errors.robot; return; }
     const btn = $<HTMLButtonElement>('#bk-book')!;
     if (!S.retryKey) { const b = crypto.getRandomValues(new Uint8Array(16)); S.retryKey = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -274,7 +305,7 @@ if (dataEl && app) {
       const res = await fetch('/api/booking/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: S.answers, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website, retryKey: S.retryKey }),
+        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: from ? {} : S.answers, from, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website, retryKey: S.retryKey }),
       });
       status = res.status;
       out = await res.json().catch(() => ({}));
@@ -286,11 +317,12 @@ if (dataEl && app) {
     if (status === 200 && out.ok) {
       S.confirmed = out as unknown as Confirmed;
       S.retryKey = ''; // a booking made later on this page is a new booking
-      S.step = 3;
+      S.step = 'done';
       renderDone();
       if (!S.tracked) {
         S.tracked = true;
-        track('booking_confirmed', { lang: 'en', hours_ahead: Math.max(0, Math.round((Date.parse(S.confirmed.start) - Date.now()) / 3_600_000)) });
+        // from is a listed label or empty, never raw address text.
+        track('booking_confirmed', { lang: 'en', hours_ahead: Math.max(0, Math.round((Date.parse(S.confirmed.start) - Date.now()) / 3_600_000)), from: from || 'none' });
       }
       return;
     }
@@ -300,18 +332,19 @@ if (dataEl && app) {
       S.errors = out.fields;
       const keys = Object.keys(out.fields);
       S.alert = copy.errors.check;
-      if (keys.some((k) => k.startsWith('q_'))) { S.step = 0; renderQuestions(); }
-      else if (keys.some((k) => ['name', 'email', 'ackPromo'].includes(k))) { S.step = 1; renderDetails(); }
-      else drawTime();
+      if (keys.some((k) => ['name', 'email'].includes(k))) { S.step = 'details'; renderDetails(); }
+      else if (keys.some((k) => k.startsWith('q_')) && !from) { S.step = 'issue'; renderQuestions(); }
+      else if (keys.includes('slot')) { S.step = 'time'; S.slot = ''; void renderTime(); }
+      else renderConfirm();
       focusFirstError();
       return;
     }
-    if (status === 409 && out.error === 'slot_unavailable') { S.alert = copy.errors.slotTaken; S.slot = ''; await loadSlots(); drawTime(); return; }
+    if (status === 409 && out.error === 'slot_unavailable') { S.alert = copy.errors.slotTaken; S.slot = ''; S.step = 'time'; await loadSlots(); drawTime(); return; }
     if (status === 409 && out.error === 'in_progress') S.alert = copy.errors.busy;
     else if (status === 429) S.alert = copy.errors.tooMany;
     else if (status === 400 && out.error === 'turnstile_failed') S.alert = copy.errors.robot;
     else S.alert = copy.errors.unavailable;
-    drawTime();
+    renderConfirm();
   }
 
   /* ---------- Step 4: booked ---------- */
@@ -338,6 +371,6 @@ if (dataEl && app) {
     S.alert = copy.errors.unavailable;
     app.innerHTML = `${draftHtml()}<p>${esc(copy.intro)}</p>${alertHtml()}`;
   } else {
-    renderQuestions();
+    renderDetails();
   }
 }

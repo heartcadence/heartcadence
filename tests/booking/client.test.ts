@@ -4,6 +4,8 @@ import { setTrackSink, track } from '../../src/lib/track.ts';
 import { assertBookingCopyReady } from '../../src/data/bookingCopy.ts';
 import { bookingQuestionsAreFinal } from '../../src/data/bookingQuestions.ts';
 import booking from '../../src/headers/booking.ts';
+import { knownSource } from '../../src/data/bookingSources.ts';
+import { readFileSync } from 'node:fs';
 
 test('booking_confirmed passes track() with plain properties only, and does nothing without a sink', () => {
   const seen: any[] = [];
@@ -12,6 +14,16 @@ test('booking_confirmed passes track() with plain properties only, and does noth
   track('booking_confirmed', { hours_ahead: 30, lang: 'en', email: 'x@example.invalid', name: 'Nope' });
   setTrackSink(null);
   assert.deepEqual(seen, [['booking_confirmed', { hours_ahead: 30, lang: 'en' }]]);
+});
+
+test('the page sends analytics only a listed landing label, never raw address text', () => {
+  const src = readFileSync(new URL('../../src/scripts/booking.ts', import.meta.url), 'utf8');
+  assert.match(src, /const from = sources\.includes\(fromParam\) \? fromParam : '';/, 'the address value is checked against the list');
+  assert.match(src, /from: from \|\| 'none'/, 'analytics gets the checked label');
+  assert.ok(!/fromParam[^;]*track\(|track\([^)]*fromParam/.test(src), 'the raw value never reaches track()');
+  assert.ok(!/sessionStorage|localStorage/.test(src), 'nothing is stored in the browser');
+  assert.deepEqual(knownSource('post-quantum'), 'post-quantum');
+  for (const bad of ['x@example.invalid', 'POST-QUANTUM', 'toString', '__proto__', '', 'a'.repeat(41)]) assert.equal(knownSource(bad), '');
 });
 
 test('the placeholder guard fails a production build with the switch on, and only that', () => {

@@ -26,7 +26,7 @@ beforeEach(async () => {
 
 const form = (over: Record<string, unknown> = {}) => ({
   name: 'Test Person', email: 'Test.Person@Example.invalid', company: 'Test Co', slot: SLOT, ackPromo: true, turnstileToken: 'dummy-token', retryKey: 'test-retry-key-aaaaaaaaaaaaaaaa',
-  answers: { business: 'We run a small clinic.', topic: 'Not sure yet', goal: '' }, ...over,
+  answers: { issue: 'Our phone system keeps dropping calls.' }, ...over,
 });
 const env = (extra = {}) => baseEnv(ctx.db, extra);
 const create = (body: unknown, e = env(), headers: Record<string, string> = {}) => onRequestPost({ request: post('/api/booking/create', body, headers), env: e });
@@ -42,7 +42,7 @@ test('happy path: event on the calendar, row confirmed, both emails sent, answer
   const [row] = await rows();
   assert.equal(row.status, 'confirmed'); assert.equal(row.id, out.reference); assert.equal(row.email_norm, 'test.person@example.invalid'); assert.equal(row.emailed, 1);
   assert.equal(row.promo_ack, 1);
-  assert.deepEqual(JSON.parse(row.answers_json).topic, 'Not sure yet');
+  assert.deepEqual(JSON.parse(row.answers_json), { issue: 'Our phone system keeps dropping calls.' }, 'no landing label stored for a direct visitor');
   const ev = world.events.get(out.reference)!.body;
   assert.equal(ev.start.timeZone, 'America/Toronto'); assert.equal(ev.attendees[0].email, 'Test.Person@Example.invalid'); assert.equal(ev.guestsCanSeeOtherGuests, false);
   assert.equal(world.sent.length, 2);
@@ -208,7 +208,7 @@ test('request checks: origin, content type, size, JSON, honeypot, method', async
   assert.equal((await onRequestPost({ request: post('/api/booking/create', JSON.stringify(form()), { 'Content-Type': 'text/plain' }), env: env() })).status, 415);
   assert.equal((await create('{not json')).status, 400);
   assert.equal((await create('[1,2]')).status, 400);
-  assert.equal((await create(form({ answers: { business: 'x'.repeat(30_000) } }))).status, 413);
+  assert.equal((await create(form({ answers: { issue: 'x'.repeat(30_000) } }))).status, 413);
   assert.equal((await create(form({ website: 'http://spam.example.invalid' }))).status, 400);
   const get = await createAny({ request: new Request(`${ORIGIN}/api/booking/create`), env: env() });
   assert.equal(get.status, 405); assert.equal(get.headers.get('Allow'), 'POST');
@@ -228,8 +228,8 @@ test('field checks: email, name, acknowledgement, required and select answers, s
   await bad({ name: '   ' }, 'name');
   await bad({ ackPromo: false }, 'ackPromo');
   await bad({ ackPromo: undefined }, 'ackPromo');
-  await bad({ answers: { business: '', topic: 'Not sure yet' } }, 'q_business');
-  await bad({ answers: { business: 'ok', topic: 'Something else entirely' } }, 'q_topic');
+  await bad({ answers: { issue: '' } }, 'q_issue');
+  await bad({ answers: { issue: '   ' } }, 'q_issue');
   await bad({ slot: 'tomorrow' }, 'slot');
   await bad({ slot: '2026-12-09T14:00:00Z' }, 'slot');
   assert.equal((await rows()).length, 0);
@@ -367,4 +367,32 @@ test('database: the partial unique index blocks two active rows on one start but
   const idx = (await ctx.db.prepare("PRAGMA index_list('bookings')").all()).results as any[];
   assert.ok(idx.some((i) => i.name === 'uq_bookings_active_host_slot' && i.unique === 1 && i.partial === 1));
   await assert.rejects(ctx.db.prepare(`INSERT INTO bookings (id, created_at, updated_at, start_utc, end_utc, status, name, email, email_norm) VALUES ('z','x','x','y','x','nonsense','n','e','e')`).run(), /CHECK/);
+});
+
+// Landing-page labels (owner decision 2026-12-07): /book-a-call/?from=<label>, listed in src/data/bookingSources.ts.
+test('a listed landing label: the issue question is not required, and the owner sees where they came from', async () => {
+  const res = await create(form({ from: 'post-quantum', answers: {} }));
+  assert.equal(res.status, 200);
+  const [row] = await rows();
+  assert.deepEqual(JSON.parse(row.answers_json), { issue: '', from_page: 'post-quantum' });
+  const [toVisitor, toOwner] = world.sent;
+  assert.match(toOwner.text, /Came from: Post-quantum encryption landing page \(\?from=post-quantum\)/);
+  assert.match(toOwner.text, /\(not asked: came from a landing page\)/);
+  assert.ok(!/landing|from=/.test(toVisitor.text), 'the visitor email does not mention where they came from');
+  const ev = [...world.events.values()][0].body;
+  assert.match(ev.description, /Topic: Getting ready for post-quantum encryption/);
+  assert.ok(!/landing|from=/.test(ev.description), 'the event the visitor sees does not mention where they came from');
+});
+
+test('an unlisted or hostile from value is ignored: the question stays required and nothing of it is kept', async () => {
+  for (const from of ['not-a-landing-page', 'Post-Quantum', 'x@example.invalid', 'post-quantum\r\nBcc: x@example.invalid', 'constructor', '__proto__', ['post-quantum'], 42]) {
+    const res = await create(form({ from, answers: {} }));
+    assert.equal(res.status, 400, String(from)); assert.equal(((await res.json()) as any).fields.q_issue, 'This question needs an answer.');
+  }
+  const hostile = 'hostile-sender@evil.invalid\r\nBcc: evil@evil.invalid';
+  assert.equal((await create(form({ from: hostile }))).status, 200);
+  const [row] = await rows();
+  const everything = JSON.stringify(row) + world.sent.map((m) => m.subject + m.text).join('') + JSON.stringify([...world.events.values()]);
+  assert.ok(!everything.includes('evil.invalid') && !everything.includes('from_page'), 'the hostile value is nowhere, and no label was stored');
+  assert.match(world.sent[1].text, /Came from: the booking page directly/);
 });

@@ -1,8 +1,8 @@
 // The questions shown before a visitor picks a time. They are data, so the owner can change them without touching code.
 // Both the booking page and the booking Function read this file, so a question added here is asked and checked.
 //
-// PLACEHOLDER: the owner will supply the first-call question template. Every entry below is a stand-in
-// (placeholder: true) so the flow can be built and tested. Replace the list, then set placeholder to false or remove it.
+// Owner decision (2026-12-07): one short line on the issue, asked only when the visitor did not come from a landing
+// page (see bookingSources.ts). A visitor from a listed landing page skips it, so the server does not require it then.
 // Voice: plain, short sentences, Canadian spelling, no em dashes, no exclamation marks.
 
 export interface BookingQuestion {
@@ -18,30 +18,11 @@ export interface BookingQuestion {
 
 export const BOOKING_QUESTIONS: BookingQuestion[] = [
   {
-    id: 'business',
-    label: 'PLACEHOLDER: What does your business do?',
-    help: 'A sentence or two is plenty.',
-    type: 'textarea',
+    id: 'issue',
+    label: 'In a sentence, what issue would you like to talk about?',
+    type: 'text',
     required: true,
-    maxLength: 600,
-    placeholder: true,
-  },
-  {
-    id: 'topic',
-    label: 'PLACEHOLDER: What would you like to talk about?',
-    type: 'select',
-    required: true,
-    maxLength: 80,
-    options: ['Phone, contact centre or customer service tools', 'Network, security or IT support', 'Government contracts and bids', 'Not sure yet'],
-    placeholder: true,
-  },
-  {
-    id: 'goal',
-    label: 'PLACEHOLDER: What would make this call worth your time?',
-    type: 'textarea',
-    required: false,
-    maxLength: 600,
-    placeholder: true,
+    maxLength: 300,
   },
 ];
 

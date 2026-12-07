@@ -1,5 +1,6 @@
 // Checks what the browser sent. Nothing the browser says is trusted: the questions, limits and slot are re-checked here.
 import { BOOKING_QUESTIONS } from '../../../src/data/bookingQuestions.ts';
+import { knownSource } from '../../../src/data/bookingSources.ts';
 import { clean, cleanText, EMAIL_PATTERN } from './http.ts';
 
 export interface BookingInput {
@@ -10,6 +11,8 @@ export interface BookingInput {
   answers: Record<string, string>;
   slotMs: number;
   slotIso: string;
+  /** A listed landing-page label (bookingSources.ts), or empty. Never raw text from the address. */
+  from: string;
   /** Random per-booking key made by the page. Part of the booking id, so only the page that made it can find the booking again. */
   retryKey: string;
 }
@@ -32,6 +35,10 @@ export function validateBody(body: Record<string, unknown>): Validated {
 
   if (body.ackPromo !== true) fields.ackPromo = 'Please confirm to continue.';
 
+  // A listed landing page already says what the call is about, so the questions are not required then.
+  // An unlisted value is ignored (not stored, not an error), and the questions stay required.
+  const from = knownSource(body.from);
+
   const rawAnswers = body.answers && typeof body.answers === 'object' && !Array.isArray(body.answers) ? (body.answers as Record<string, unknown>) : {};
   const answers: Record<string, string> = {};
   for (const q of BOOKING_QUESTIONS) {
@@ -40,7 +47,7 @@ export function validateBody(body: Record<string, unknown>): Validated {
       fields[`q_${q.id}`] = 'Choose one of the options.';
       continue;
     }
-    if (q.required && !value) fields[`q_${q.id}`] = 'This question needs an answer.';
+    if (q.required && !from && !value) fields[`q_${q.id}`] = 'This question needs an answer.';
     answers[q.id] = value;
   }
 
@@ -53,5 +60,5 @@ export function validateBody(body: Record<string, unknown>): Validated {
   if (!RETRY_KEY_PATTERN.test(retryKey)) fields.retryKey = 'Please reload the page and try again.';
 
   if (Object.keys(fields).length > 0) return { ok: false, fields };
-  return { ok: true, value: { name, email, emailNorm: email.toLowerCase(), company, answers, slotMs, slotIso, retryKey } };
+  return { ok: true, value: { name, email, emailNorm: email.toLowerCase(), company, answers, from, slotMs, slotIso, retryKey } };
 }
