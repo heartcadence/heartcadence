@@ -5,10 +5,14 @@ Free, on-site booking for a "promotional free call". The visitor picks a time fr
 Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unproven against the real service. Nothing here is live until the owner-only steps below are done.
 
 ## The visitor's path
-1. **About your call**: questions from `src/data/bookingQuestions.ts` (placeholders until the owner's template arrives).
-2. **Your details**: name, email, optional company, and the promotion acknowledgement. A payment step is left out on purpose. There is no payment code.
-3. **Pick a time**: open times in Eastern Time, a Turnstile check, then Book.
-4. **Booked**: the confirmed time, video link, and a note that a confirmation email was sent.
+The owner's order (2026-12-07). Steps are named in `src/scripts/booking.ts`, because the second one can be skipped.
+1. **Your details**: name, email, optional company.
+2. **About your call**: one line on the issue (`src/data/bookingQuestions.ts`). Skipped, and not required by the server, when the visitor arrives from a listed landing page (below).
+3. **Pick a time**: open times in Eastern Time.
+4. **Confirm**: the price screen ($300 consult, 100% promotional discount, you pay $0), the acknowledgement, a Turnstile check, then Book. There is no payment step and no payment code.
+5. **Booked**: the confirmed time, video link, and a note that a confirmation email was sent.
+
+**Landing pages.** A landing page links to `/book-a-call/?from=<label>`; labels are listed in `src/data/bookingSources.ts` (today: `post-quantum`). The page and the server both ignore any value not in that list, so raw address text never reaches the database, an email or analytics. A listed label goes to the owner's "New booking" email ("Came from"), is kept with the answers as `from_page`, and is sent to analytics as `from` on `booking_confirmed`. The calendar event, which the visitor also sees, shows the label's topic line instead of where they came from.
 
 `track('booking_confirmed')` runs in the page only after the server returns a confirmed booking. It does nothing until the analytics feature registers a sink.
 
@@ -19,7 +23,7 @@ Items marked `[CONFIRM]` are defaults chosen from the 2026-12-04 call or unprove
 | `functions/_lib/booking/*.ts` | Logic: `config.ts` (all numbers), `hosts.ts` (who takes a booking), `time.ts`, `create.ts`, `slots.ts`, `google.ts`, `gmail.ts`, `turnstile.ts`, `db.ts`, `validate.ts`, `emails.ts`, `eventId.ts`, `http.ts` |
 | `migrations/booking/0001_init.sql`, `retention.sql` | The `bookings` table (with the host column and the per-host double-booking index); the monthly retention backstop |
 | `src/components/booking/BookingFlow.astro`, `src/scripts/booking.ts`, `src/styles/booking.css` | The page flow |
-| `src/data/bookingQuestions.ts`, `src/data/bookingCopy.ts` | Questions and words, as data |
+| `src/data/bookingQuestions.ts`, `src/data/bookingCopy.ts`, `src/data/bookingSources.ts` | Questions, words and landing-page labels, as data |
 | `src/headers/booking.ts` (+ one line in `src/headers/index.ts`) | Adds Turnstile hosts to the CSP, only when the flag is on and a site key is set |
 | `tests/booking/` | Tests: `npm run test:booking` |
 
@@ -64,7 +68,7 @@ Test values for Turnstile are from Cloudflare's "Test your Turnstile implementat
 6. Create the test calendar. Re-mint the Google refresh token with the Calendar scopes and update the secret (run `wrangler pages secret put` in a separate terminal, never at the Claude prompt: it can store an empty value; prove it by effect).
 7. Preview: set the flag, test calendar id, test keys, notify address and test label. Make one test booking; check the event, both emails and the row.
 8. **Production.** Note the current Time Travel bookmark of `hci-scorecards` first (dashboard, or `wrangler d1 time-travel info hci-scorecards`), as the safety net (7 days on Free). Check the table list as in step 3, run the same file on `hci-scorecards`, add the `BOOKING_DB` binding for Production pointing at `hci-scorecards`, then redeploy. One procedure, one file, no migration tracking. (Checked 2026-12-06 in the Cloudflare D1 list: no booking database existed. The tables inside `hci-scorecards` were not checked, hence the table check.)
-9. Production: approve the wording, questions, emails and privacy text; set real keys and the calendar id; set the flag. If the Production build fails with a message about placeholders, that is the guard working: approve the wording in `src/data/bookingCopy.ts` (set `copyApproved`) and replace the placeholder questions first.
+9. Production: approve the wording, questions, emails and privacy text; set real keys and the calendar id; set the flag. If the Production build fails with a message about placeholders, that is the guard working: approve the wording in `src/data/bookingCopy.ts` (set `copyApproved`) first.
 
 ## Draft emails (for the owner to approve; plain text, no attachments)
 Visitor, subject `Your call with Heart Cadence Inc.: Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`:
