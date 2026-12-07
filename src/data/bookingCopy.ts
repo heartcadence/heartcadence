@@ -8,7 +8,8 @@
 
 export const BOOKING_COPY = {
   // Set to true when the owner has approved the wording below and the questions file. Until then the guard blocks Production.
-  copyApproved: false,
+  // Approved by the owner on 2026-12-07 after clicking through a mock-up of the whole flow.
+  copyApproved: true,
   // The owner approved the privacy page wording (src/pages/privacy.astro), including the booking line, on 2026-12-06.
   privacyApproved: true,
 
