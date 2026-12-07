@@ -6,8 +6,9 @@ Switch: `PUBLIC_FEATURE_LANDING=true` (build time). Off by default. With it off,
 - One page per Markdown file in `src/content/landing/`. The file name is the address: `certificate-keys.md` becomes `/lp/certificate-keys/`. The fields are listed in `docs/integrations/content-collections.md`. A missing or invalid field fails the build.
 - A simplified header for ad pages (`variant: focused`, the default): logo and light/dark switch only, with no menu, no French link and no header button, so the page has one thing to click. `variant: standard` keeps the normal header. The footer, with the privacy link and Cookie settings, is the same on every page.
 - One main call to action, shown twice (under the intro and at the end). By default it goes to the booking page `/book-a-call/`. The booking logic is not touched.
+- Optional design parts, set in the page file: a line above the heading, a figure panel, a dated timeline with bars, a numbered checklist beside the sections, and a closing panel with the second button (`src/components/landing/LandingTimeline.astro` and `LandingPage.astro`, scoped styles only, light and dark). A page that sets none of them looks as before. The design was made in Claude Design (project "HCI certificate readiness landing page"); the components in this repository are the source of truth.
 - `noindex` by default, so ad pages stay out of search results. Landing pages are never listed in the sitemap (even if `noindex` is switched off), so a page meant for search needs a deliberate change.
-- No file is added by this change, so there is no placeholder page that could go live by accident. Copy the template below to start one.
+- The first page is `src/content/landing/certificate-readiness.md` (`/lp/certificate-readiness/`), for the certificate and post-quantum campaign. Copy the template below to start another.
 
 ## Template
 ```
@@ -32,7 +33,7 @@ In the body text, a blank line starts a new paragraph (inside quotes it is writt
 - `[CONFIRM]` on a real preview once analytics is live: the click leaves the page straight away, so check that `cta_clicked` reaches the analytics tool before the page unloads.
 
 ## Shared files touched (small labelled `landing` blocks)
-`src/layouts/Base.astro` (the `variant` prop), `src/components/Header.astro` (hides the menu and button when focused), `src/styles/theme.css` (`@source not` lines so Tailwind does not read landing files), `astro.config.mjs` (sitemap filter excludes `/lp/`). New files: `src/pages/lp/[slug].astro`, `src/components/landing/LandingPage.astro`, `src/lib/landing.ts`, `src/lib/attribution.ts`.
+`src/layouts/Base.astro` (the `variant` prop), `src/components/Header.astro` (hides the menu and button when focused), `src/styles/theme.css` (`@source not` lines so Tailwind does not read landing files), `astro.config.mjs` (sitemap filter excludes `/lp/`). New files: `src/pages/lp/[slug].astro`, `src/components/landing/LandingPage.astro`, `src/components/landing/LandingTimeline.astro`, `src/lib/landing.ts`, `src/lib/attribution.ts`.
 
 ## Checking
 `PUBLIC_FEATURE_LANDING=true npm run build`, then `node scripts/check-content.mjs`. It checks one h1, canonical, title and description, headings, image alt text, link text, brand voice, and that no noindex page is in the sitemap. It reports any indexable landing page.
