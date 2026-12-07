@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "test:booking": "node --test --test-concurrency=1 \"tests/booking/*.test.ts\"",
-    "test:analytics": "node --test \"tests/analytics/*.test.ts\""
+    "test:analytics": "node --test \"tests/analytics/*.test.ts\"",
+    "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.test.mjs\""
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "playwright": "1.65.2",
     "typescript": "6.0.3",
     "wrangler": "4.171.0"
   }

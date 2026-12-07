@@ -37,6 +37,15 @@ if (on('ANALYTICS')) {
   if (!/googletagmanager\.com/.test(csp)) problems.push('ANALYTICS is on, but the Content-Security-Policy has no Tag Manager host.');
 }
 
+if (on('ANALYTICS_COOKIELESS')) {
+  checked.push('ANALYTICS_COOKIELESS');
+  const page = read('privacy/index.html') ?? '';
+  const blob = page.match(/<script[^>]*id="hci-analytics-config"[^>]*>([\s\S]*?)<\/script>/);
+  let cookieless = false;
+  try { cookieless = !!blob && JSON.parse(blob[1]).cookieless === true; } catch { /* reported below */ }
+  if (!cookieless) problems.push('ANALYTICS_COOKIELESS is on, but the analytics config has no cookieless setting (it needs ANALYTICS on and a valid PUBLIC_POSTHOG_KEY).');
+}
+
 if (on('BLOG')) {
   checked.push('BLOG');
   const blogDir = join(dist, 'blog');
