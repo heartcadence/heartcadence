@@ -17,11 +17,12 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   // Scorecards stay out of the sitemap until launch. Remove the filter then.
+  // /fr/ stays out while the site is English only.
   // No lastmod: it was the build time for every URL, which tells search engines nothing. Real dates come with the blog.
   // One integration per line, so a feature adds or removes a single line.
   integrations: [
     // blog: real lastmod for blog pages only (src/lib/blog-dates.mjs); other URLs are untouched
-    sitemap({ filter: (page) => !page.includes('/scorecards/') && !page.includes('/lp/'), serialize: blogSerialize() }), // landing: ad pages are never listed in the sitemap
+    sitemap({ filter: (page) => !page.includes('/scorecards/') && !page.includes('/lp/') && !page.includes('/fr/'), serialize: blogSerialize() }), // landing: ad pages are never listed in the sitemap
     headersIntegration(),
     analyticsIntegration(),
   ],
