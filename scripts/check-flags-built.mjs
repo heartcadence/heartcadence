@@ -44,7 +44,6 @@ if (on('ANALYTICS_COOKIELESS')) {
   let cookieless = false;
   try { cookieless = !!blob && JSON.parse(blob[1]).cookieless === true; } catch { /* reported below */ }
   if (!cookieless) problems.push('ANALYTICS_COOKIELESS is on, but the analytics config has no cookieless setting (it needs ANALYTICS on and a valid PUBLIC_POSTHOG_KEY).');
-  if (!/Anonymous counting/.test(page)) problems.push('ANALYTICS_COOKIELESS is on, but the privacy page does not describe anonymous counting.');
 }
 
 if (on('BLOG')) {

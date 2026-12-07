@@ -25,9 +25,8 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   class="hci-consent">
   <p id="hci-consent-title" class="hci-title">Can we use analytics?</p>
   <p class="hci-text">
-    With your agreement we use {partyText} to see how visitors use this site, so we can improve it.{" "}{cfg.cookieless
-      ? '[CONFIRM] In Quebec, the EEA, the UK and Switzerland, and when your browser sends a privacy signal, nothing is loaded until you choose. Elsewhere, if you reject, we still count visits anonymously, without storing an analytics identifier on your device.'
-      : 'Nothing is loaded until you choose.'}{" "}You can change your mind at any time with Cookie settings in the footer.
+    With your agreement we use {partyText} to see how visitors use this site, so we can improve it. Nothing is loaded
+    until you choose. You can change your mind at any time with Cookie settings in the footer.
     {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
   </p>
   <div class="hci-actions">
@@ -42,7 +41,7 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
   <p id="hci-notice-title" class="hci-title">Analytics are on</p>
   <p class="hci-text">
     We use {partyText} to understand how this site is used and to improve its performance and function. This is on by
-    default and you can turn it off at any time, here or with Cookie settings in the footer.{cfg.cookieless && ' [CONFIRM] If you turn analytics off, we still count visits anonymously, without storing an analytics identifier on your device.'}
+    default and you can turn it off at any time, here or with Cookie settings in the footer.
     {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
   </p>
   <div class="hci-actions">

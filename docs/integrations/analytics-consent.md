@@ -34,7 +34,7 @@ Needs `PUBLIC_FEATURE_ANALYTICS` and a valid PostHog key; otherwise it does noth
 - **Accepting later** switches to normal counting with an id; one page view is sent for the current page so a journey starting there is complete (that page is then counted twice: once anonymously, once with the id).
 - **Cost:** with the switch on, a returning visitor with a saved choice calls `/api/geo` once a day (the answer is cached for 24 hours), and a refusing visitor's page views count toward PostHog's free million events.
 - **Must be on first in PostHog:** Settings > Web analytics > "Cookieless tracking" (stored as `cookieless_server_hash_mode`). With it off PostHog silently drops every cookieless event (an ingestion warning, `cookieless_team_disabled`). Turn it on before the switch.
-- **Wording:** the banner, notice and privacy page show draft wording marked `[CONFIRM]` while the switch is on; a strict build fails until the owner approves it.
+- **Wording:** none added. The owner decided (2026-12-07) not to change the banner, notice or privacy policy for this switch, so the pages read the same with it on or off.
 - **Tests:** `npm run test:browser` (needs a build with every switch on) checks every case above in Chromium, including that the switch off behaves as before.
 
 ## Events
@@ -44,7 +44,7 @@ Needs `PUBLIC_FEATURE_ANALYTICS` and a valid PostHog key; otherwise it does noth
 1. In PostHog: confirm the data region (US or EU), set the project to discard client IP data, confirm session recording and surveys are off, set a $0 billing limit on every product (verify a $0 projected bill), choose a retention period.
 2. In Google Tag Manager: create the container, and check in Preview mode (Tag Assistant) that the consent defaults arrive as denied before any tag fires. A new tag needs its hosts added here in a new pull request. Each tag must be blocked when consent is withdrawn.
 3. In Cloudflare Pages: set `PUBLIC_POSTHOG_KEY`, `PUBLIC_GTM_ID`, and `PUBLIC_FEATURE_ANALYTICS=true` for Preview first. After a preview test, set the Production switch and rebuild. (The privacy wording was approved by the owner on 2026-12-06; `scripts/verify-build.mjs` still fails a strict build if a `[CONFIRM]` mark ever comes back.)
-4. Cookieless counting, only if wanted: approve the `[CONFIRM]` wording; in PostHog turn on Settings > Web analytics > "Cookieless tracking" and save; then set `PUBLIC_FEATURE_ANALYTICS_COOKIELESS=true` for Preview, test, then Production. To stop: set the switch off and rebuild (the PostHog setting can stay on; it does nothing without the switch).
+4. Cookieless counting, only if wanted: in PostHog turn on Settings > Web analytics > "Cookieless tracking" and save; then set `PUBLIC_FEATURE_ANALYTICS_COOKIELESS=true` for Preview, test, then Production. To stop: set the switch off and rebuild (the PostHog setting can stay on; it does nothing without the switch).
 5. Confirm on a real preview that `request.cf` gives a region for Canadian visitors (a Quebec test). Until then Canadian visitors with no region are treated as restricted.
 
 ## Free-tier cost
