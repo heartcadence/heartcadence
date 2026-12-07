@@ -13,13 +13,13 @@ export const BOOKING_COPY = {
   privacyApproved: true,
 
   // The visible steps, in order. "About your call" is left out for a visitor from a listed landing page (bookingSources.ts).
-  stepLabels: { details: 'Your details', issue: 'About your call', time: 'Pick a time', confirm: 'Confirm' },
+  stepLabels: { details: 'About you', issue: 'About your call', time: 'Pick a time', confirm: 'Confirm' },
 
   intro: 'Choose a time that suits you. The call is a promotional free call, about 30 minutes, with a technology consultant.',
 
   questions: { heading: 'About your call', lead: 'One line helps us prepare, so the call is useful from the first minute.' },
 
-  details: { heading: 'Your details', lead: 'We use these to book the call and send you the details.' },
+  details: { heading: 'About you', lead: 'We use these to book the call and send you the details.' },
 
   // The last step before booking, where a payment step would sit. There is no payment: the visitor ticks the box and books.
   promo: {
@@ -28,7 +28,8 @@ export const BOOKING_COPY = {
     promoLabel: '100% promotional discount',
     total: 'You pay: $0',
     body: 'This first consult is normally $300. During this promotion it is free, with no obligation to work with us.',
-    acknowledge: 'I understand this is a promotional free call.',
+    acknowledge: 'I accept',
+    acknowledgeError: 'Please click I accept to continue.',
   },
 
   time: {

@@ -1,6 +1,7 @@
 // Checks what the browser sent. Nothing the browser says is trusted: the questions, limits and slot are re-checked here.
 import { BOOKING_QUESTIONS } from '../../../src/data/bookingQuestions.ts';
 import { knownSource } from '../../../src/data/bookingSources.ts';
+import { BOOKING_COPY } from '../../../src/data/bookingCopy.ts';
 import { clean, cleanText, EMAIL_PATTERN } from './http.ts';
 
 export interface BookingInput {
@@ -33,7 +34,7 @@ export function validateBody(body: Record<string, unknown>): Validated {
 
   const company = clean(body.company, 160);
 
-  if (body.ackPromo !== true) fields.ackPromo = 'Please confirm to continue.';
+  if (body.ackPromo !== true) fields.ackPromo = BOOKING_COPY.promo.acknowledgeError;
 
   // A listed landing page already says what the call is about, so the questions are not required then.
   // An unlisted value is ignored (not stored, not an error), and the questions stay required.

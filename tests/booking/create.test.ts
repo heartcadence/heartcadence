@@ -396,3 +396,13 @@ test('an unlisted or hostile from value is ignored: the question stays required 
   assert.ok(!everything.includes('evil.invalid') && !everything.includes('from_page'), 'the hostile value is nowhere, and no label was stored');
   assert.match(world.sent[1].text, /Came from: the booking page directly/);
 });
+
+test('real-world email addresses are accepted, including a plus tag (owner check, 2026-12-07)', async () => {
+  const ok = ['first.last+tag@example.invalid', 'a+b+c@sub.example.invalid', "o'brien@example.invalid", 'UPPER.Case@Example.Invalid', 'x_y-z@example.co.invalid'];
+  for (const [n, email] of ok.entries()) {
+    const res = await create(form({ email, slot: HOURLY[n] }), env(), { 'CF-Connecting-IP': `203.0.113.${n + 60}` });
+    assert.equal(res.status, 200, email);
+  }
+  const [row] = await rows();
+  assert.equal(row.email_norm, 'first.last+tag@example.invalid', 'the plus tag is kept, not stripped');
+});

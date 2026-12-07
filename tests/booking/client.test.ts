@@ -5,6 +5,7 @@ import { assertBookingCopyReady } from '../../src/data/bookingCopy.ts';
 import { bookingQuestionsAreFinal } from '../../src/data/bookingQuestions.ts';
 import booking from '../../src/headers/booking.ts';
 import { knownSource } from '../../src/data/bookingSources.ts';
+import { EMAIL_PATTERN } from '../../functions/_lib/booking/http.ts';
 import { readFileSync } from 'node:fs';
 
 test('booking_confirmed passes track() with plain properties only, and does nothing without a sink', () => {
@@ -41,4 +42,13 @@ test('Turnstile hosts are added to the CSP only when the switch is on and a site
   const on = booking.sources({ PUBLIC_FEATURE_BOOKING: 'true', PUBLIC_TURNSTILE_SITE_KEY: 'k' });
   assert.deepEqual(on['script-src'], ['https://challenges.cloudflare.com']);
   assert.deepEqual(on['frame-src'], [`'self'`, 'https://challenges.cloudflare.com']);
+});
+
+test('the page and the server use the same email rule, and a plus tag passes both', () => {
+  const src = readFileSync(new URL('../../src/scripts/booking.ts', import.meta.url), 'utf8');
+  const m = /if \(!(\/\^.*?\$\/)\.test\(S\.email\)/.exec(src);
+  assert.ok(m, 'found the page check');
+  assert.equal(m![1], String(EMAIL_PATTERN), 'the page rule is the server rule');
+  for (const e of ['rstennett+x@example.invalid', 'first.last+tag@example.invalid']) assert.ok(EMAIL_PATTERN.test(e), e);
+  for (const e of ['no-at-sign.example.invalid', 'a b@example.invalid', 'a@b', 'a@example.invalid, b@example.invalid']) assert.ok(!EMAIL_PATTERN.test(e), e);
 });

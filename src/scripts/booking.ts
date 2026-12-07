@@ -11,7 +11,7 @@ interface Copy {
   intro: string;
   questions: { heading: string; lead: string };
   details: { heading: string; lead: string };
-  promo: { heading: string; normalPrice: string; promoLabel: string; total: string; body: string; acknowledge: string };
+  promo: { heading: string; normalPrice: string; promoLabel: string; total: string; body: string; acknowledge: string; acknowledgeError: string };
   time: { heading: string; lead: string; empty: string };
   confirmed: { heading: string; emailSent: string; emailNotSent: string };
   errors: Record<'unavailable' | 'slotTaken' | 'tooMany' | 'check' | 'robot' | 'busy', string>;
@@ -45,7 +45,7 @@ if (dataEl && app) {
     answers: {} as Record<string, string>,
     name: '', email: '', company: '', website: '', ack: false,
     slots: null as Slots | null,
-    day: '',
+    page: -1, // which group of days the calendar shows; -1 = choose on first draw
     slot: '',
     token: '',
     // Random key for this booking, kept in memory only. It is sent with every attempt so a retry finds its own booking.
@@ -173,7 +173,6 @@ if (dataEl && app) {
       const res = await fetch('/api/booking/slots', { headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error(String(res.status));
       S.slots = (await res.json()) as Slots;
-      if (!S.slots.days.some((d) => d.date === S.day)) { S.day = S.slots.days[0]?.date ?? ''; S.slot = ''; }
       if (S.slot && !S.slots.days.some((d) => d.slots.includes(S.slot))) S.slot = '';
     } catch {
       S.slotsError = true;
@@ -193,25 +192,15 @@ if (dataEl && app) {
       show(`<h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3><p>${esc(copy.time.empty)}</p><div class="bk-row"><a class="btn-primary" href="${mailto}">Email to book a call</a></div>`);
       return;
     }
-    const current = days.find((d) => d.date === S.day) ?? days[0];
-    S.day = current.date;
     show(`
       <h3 class="bk-h" style="font-size:1.5rem">${esc(copy.time.heading)}</h3>
       <p class="bk-lead">${esc(copy.time.lead)}</p>
       ${alertPlain()}
-      <ul class="bk-days" aria-label="Day">${days.map((d) => `<li><button type="button" class="bk-day" data-day="${d.date}" aria-pressed="${d.date === S.day}">${esc(fmt.day(d.slots[0]))}</button></li>`).join('')}</ul>
-      <div id="bk-tw"></div>
+      <div id="bk-cal"></div>
       <p class="bk-chosen" id="bk-chosen">${S.slot ? esc(labelFor(S.slot)) : ''}</p>
       ${err('slot')}
       <div class="bk-row"><button type="button" class="btn-secondary" id="bk-back">Back</button><button type="button" class="btn-primary" id="bk-next">Next</button></div>`);
-    drawTimes();
-    // Changing the day redraws only the list of times.
-    app!.querySelectorAll<HTMLButtonElement>('.bk-day').forEach((b) =>
-      b.addEventListener('click', () => {
-        S.day = b.dataset.day!;
-        app!.querySelectorAll<HTMLButtonElement>('.bk-day').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        drawTimes();
-      }));
+    drawCalendar();
     $('#bk-back')!.addEventListener('click', goBackFromTime);
     $('#bk-next')!.addEventListener('click', () => {
       if (!S.slot) { $('#e-slot')!.textContent = 'Pick a time.'; return; }
@@ -246,19 +235,75 @@ if (dataEl && app) {
     mountTurnstile();
   }
 
-  function drawTimes() {
-    const day = S.slots?.days.find((d) => d.date === S.day);
-    const host = $<HTMLElement>('#bk-tw');
-    if (!day || !host) return;
-    host.innerHTML = `<ul class="bk-times" aria-label="Times on ${esc(fmt.dayLong(day.slots[0]))}">${day.slots.map((s) => `<li><button type="button" class="bk-time" data-slot="${s}" aria-pressed="${s === S.slot}">${esc(fmt.time(s))}</button></li>`).join('')}</ul>`;
+  /* Calendar view: one column per business day, times listed down each column, like a page of a desk calendar.
+     Wide screens show a working week (the first page starts on the first open day); narrow screens show 3 or 2 days. */
+  const DAY_MS = 86_400_000;
+  const ymdMs = (ymd: string) => Date.parse(`${ymd}T12:00:00Z`);
+  const colHead = (ymd: string, style: 'short' | 'long') =>
+    new Intl.DateTimeFormat('en-CA', style === 'short' ? { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' } : { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(ymdMs(ymd));
+  const perPage = () => { const w = app!.clientWidth; return w >= 560 ? 5 : w >= 380 ? 3 : 2; };
+  function calendarPages(): { date: string; slots: string[] }[][] {
+    const days = S.slots?.days ?? [];
+    if (!days.length) return [];
+    const open = new Map(days.map((d) => [d.date, d.slots]));
+    const all: { date: string; slots: string[] }[] = [];
+    // Every weekday between the first and last open day, so a fully booked day shows as an empty column, as on a calendar.
+    for (let t = ymdMs(days[0].date); t <= ymdMs(days[days.length - 1].date); t += DAY_MS) {
+      const wd = new Date(t).getUTCDay();
+      if (wd === 0 || wd === 6) continue;
+      const date = new Date(t).toISOString().slice(0, 10);
+      all.push({ date, slots: open.get(date) ?? [] });
+    }
+    const n = perPage();
+    const pages: { date: string; slots: string[] }[][] = [];
+    for (const d of all) {
+      const last = pages[pages.length - 1];
+      const newWeek = n === 5 && last && new Date(ymdMs(d.date)).getUTCDay() === 1;
+      if (!last || last.length >= n || newWeek) pages.push([d]); else last.push(d);
+    }
+    return pages;
+  }
+  let lastPerPage = 0;
+  function drawCalendar() {
+    const host = $<HTMLElement>('#bk-cal');
+    if (!host) return;
+    const pages = calendarPages();
+    lastPerPage = perPage();
+    if (S.page < 0 || S.page >= pages.length) {
+      const withSlot = S.slot ? pages.findIndex((p) => p.some((d) => d.slots.includes(S.slot))) : -1;
+      S.page = withSlot >= 0 ? withSlot : 0;
+    }
+    const page = pages[S.page] ?? [];
+    const range = page.length ? `${colHead(page[0].date, 'short')} to ${colHead(page[page.length - 1].date, 'short')}` : '';
+    host.innerHTML = `
+      <div class="bk-cal-nav">
+        <button type="button" class="btn-secondary bk-cal-prev" ${S.page === 0 ? 'disabled' : ''} aria-label="Earlier days">&larr; Earlier</button>
+        <p class="bk-cal-range" aria-live="polite">${esc(range)}</p>
+        <button type="button" class="btn-secondary bk-cal-next" ${S.page >= pages.length - 1 ? 'disabled' : ''} aria-label="Later days">Later &rarr;</button>
+      </div>
+      <div class="bk-cal" style="--bk-cols:${lastPerPage}">
+        ${page.map((d) => `
+          <div class="bk-col" role="group" aria-label="${esc(colHead(d.date, 'long'))}">
+            <p class="bk-col-head"><span>${esc(colHead(d.date, 'short').split(',')[0])}</span>${esc(colHead(d.date, 'short').split(', ').slice(1).join(', '))}</p>
+            ${d.slots.length ? `<ul class="bk-col-times">${d.slots.map((s) => `<li><button type="button" class="bk-time" data-slot="${s}" aria-pressed="${s === S.slot}" aria-label="${esc(colHead(d.date, 'long'))}, ${esc(fmt.time(s))}">${esc(fmt.time(s))}</button></li>`).join('')}</ul>` : `<p class="bk-col-none">No open times</p>`}
+          </div>`).join('')}
+      </div>`;
+    host.querySelector<HTMLButtonElement>('.bk-cal-prev')!.addEventListener('click', () => { S.page -= 1; drawCalendar(); });
+    host.querySelector<HTMLButtonElement>('.bk-cal-next')!.addEventListener('click', () => { S.page += 1; drawCalendar(); });
     host.querySelectorAll<HTMLButtonElement>('.bk-time').forEach((b) =>
       b.addEventListener('click', () => {
         S.slot = b.dataset.slot!; S.errors = {};
-        app!.querySelectorAll<HTMLButtonElement>('.bk-time').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        host.querySelectorAll<HTMLButtonElement>('.bk-time').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         $('#bk-chosen')!.textContent = labelFor(S.slot);
         $('#e-slot')!.textContent = '';
       }));
   }
+  // A phone turned sideways (or a resized window) changes how many days fit: redraw, keeping the chosen time in view.
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => { if (S.step === 'time' && $('#bk-cal') && perPage() !== lastPerPage) { S.page = -1; drawCalendar(); } }, 150);
+  });
 
   function mountTurnstile() {
     const host = $<HTMLElement>('#bk-ts');
@@ -294,7 +339,7 @@ if (dataEl && app) {
     S.errors = {};
     $('#e-ackPromo')!.textContent = ''; $('#e-turnstile')!.textContent = '';
     S.ack = $<HTMLInputElement>('#d-ack')?.checked ?? S.ack;
-    if (!S.ack) { $('#e-ackPromo')!.textContent = 'Please confirm to continue.'; return; }
+    if (!S.ack) { $('#e-ackPromo')!.textContent = copy.promo.acknowledgeError; $<HTMLInputElement>('#d-ack')?.focus(); return; }
     if (!S.token) { $('#e-turnstile')!.textContent = copy.errors.robot; return; }
     const btn = $<HTMLButtonElement>('#bk-book')!;
     if (!S.retryKey) { const b = crypto.getRandomValues(new Uint8Array(16)); S.retryKey = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -339,7 +384,7 @@ if (dataEl && app) {
       focusFirstError();
       return;
     }
-    if (status === 409 && out.error === 'slot_unavailable') { S.alert = copy.errors.slotTaken; S.slot = ''; S.step = 'time'; await loadSlots(); drawTime(); return; }
+    if (status === 409 && out.error === 'slot_unavailable') { S.alert = copy.errors.slotTaken; S.slot = ''; S.step = 'time'; S.page = -1; await loadSlots(); drawTime(); return; }
     if (status === 409 && out.error === 'in_progress') S.alert = copy.errors.busy;
     else if (status === 429) S.alert = copy.errors.tooMany;
     else if (status === 400 && out.error === 'turnstile_failed') S.alert = copy.errors.robot;
