@@ -2,9 +2,11 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { SITE } from '../site';
+// The security-check sentence appears only when a form that uses Turnstile is live (booking today).
+const formCheckOn = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
 ---
 <Base title="Accessibility" description="Heart Cadence Inc.'s commitment to an accessible website.">
-  <PageHeader eyebrow="Accessibility" title="Accessibility statement" intro="Last updated: November 24, 2026" />
+  <PageHeader eyebrow="Accessibility" title="Accessibility statement" intro="Last updated: December 8, 2026" />
 
   <div class="container-site prose-site">
     <p>Heart Cadence Inc. wants everyone to be able to use this website. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1, Level AA.</p>
@@ -19,12 +21,15 @@ import { SITE } from '../site';
     </ul>
 
     <h2>Known limits</h2>
-    <p>Some documents we link to, such as PDFs from other organizations, may not be fully accessible. Team photos are not yet posted.</p>
+    <p>
+      Some documents we link to, such as PDFs from other organizations, may not be fully accessible. Only our home page is available in French; other pages, including this one, are in English.
+      {formCheckOn && ' Our forms use a Cloudflare security check to stop spam. If it blocks you, email us and we will help another way.'}
+    </p>
 
     <h2>Feedback</h2>
     <p>
       If you have trouble using any part of this site, please tell us. We will work to fix the problem, and we can send information in another format.
-      Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+      Email <a href={`mailto:${SITE.email}?subject=Accessibility`}>{SITE.email}</a> with the subject line “Accessibility”. We aim to reply within 5 business days.
     </p>
   </div>
 </Base>
