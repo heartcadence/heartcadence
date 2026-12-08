@@ -24,22 +24,46 @@ const people = [
     initials: 'JM',
     role: 'Founder and Principal Consultant',
     photo: '/images/jason-mcewan.webp',
-    certs: [
-      'ITIL 4 Foundation',
-      'ITIL 4 Specialist: Create, Deliver and Support',
-      'ITIL 4 Strategist: Direct, Plan and Improve',
+    bio: 'Jason has about 20 years of experience in IT, working in software, financial services, non-profit, managed IT services and call centre organizations. His expertise covers IT infrastructure, service desks and IT service management (ITSM). At Heart Cadence Inc., he leads technology, service desk and Government contract work.',
+    highlights: [
+      'Manages firewalls, switches, routers, Wi-Fi and site-to-site VPN connections for networks spread across many sites. This includes an MPLS voice and data network across 3 countries and a network that reached 99.87% uptime.',
+      'Moved physical servers onto hypervisors (virtualization platforms), cutting hardware and running costs by 40%. Assessed 300+ virtual desktops and 50+ virtual servers to plan a storage upgrade.',
+      'Set up offsite and cloud backups and disaster recovery plans that met their recovery targets in tests.',
+      'Ran IT support for about 1,000 users at 6 sites in Canada, the US and Sweden. He led a team of 4 to 8 and managed budgets of up to $1.2 million.',
+      'Redesigned a service desk’s knowledge base, problem management, self-service portal and service levels. Tickets were resolved 25 to 35% faster, 88% were fixed on first contact and satisfaction rose from 77% to 82%.',
+      'Led multisite projects across 6 countries: a $1.2 million device refresh delivered on time and on budget, a Windows 11 rollout to 650+ devices and single sign-on for 100+ apps.',
+      'Prepared IT evidence for SOC 2 and ISO 27001 audits. Both passed.',
     ],
-    bio: 'Jason has about 20 years of experience in IT, with deep expertise in service desk and IT service management (ITSM). He leads technology, service desk and Government contract work for HCI clients.',
+    tools: 'ServiceNow, Jira Service Management, ManageEngine ServiceDesk Plus, Microsoft Intune',
+    certs: [
+      'ITIL 4 Strategist and Specialist certifications',
+      'Microsoft Certified: Azure Fundamentals',
+      'Generative AI for Business, Rotman School of Management, University of Toronto (2025)',
+    ],
   },
   {
     name: 'Rory Stennett',
     initials: 'RS',
     role: 'Director, Client Experience and Growth',
     photo: '/images/rory-stennett.webp',
-    bio: 'Rory is an expert in customer experience and customer journey design. Rory helps clients shape how customers experience their business, so those customers want to come back.',
+    bio: 'Rory has more than 20 years of experience in customer experience, service design and contact centre operations, in telecommunications, government, e-commerce, software and digital consulting. He helps clients design how customers experience their business, then builds the services, processes and tools behind it.',
+    highlights: [
+      'As a director of customer experience, he set up customer segmentation, a white glove onboarding service, a closed-loop satisfaction program and the plan and rules for an AI virtual agent on voice and chat.',
+      'Set up a government ministry’s first customer service branch and designed its front office from scratch, including personas, customer flow and accessibility. The ministry later won a national award for its front office.',
+      'Mapped 62 service touchpoints across 13 divisions and built the service processes behind them, covering in-person, phone, chat, email and online portal channels.',
+      'Ran Voice of the Customer studies and customer journey programs, and helped move regional customer experience measurement from satisfaction scores (CSAT) to Net Promoter Score (NPS).',
+      'Selected and rolled out Cisco and Avaya contact centre platforms, from choosing the vendor to switch-over, and built ITIL-based service management processes.',
+    ],
+    tools: 'Cisco and Avaya contact centre platforms, ManageEngine SupportCenter Plus, SysAid',
+    certs: [
+      'ITIL 4 Foundation',
+      'Certified Scrum Product Owner',
+      'PRINCE2 Agile Foundation',
+      'MBA, Management Information Systems, University of the West Indies',
+    ],
   },
 ];
----
+------
 <Base title="About our team in Brantford, Ontario" description="Meet the team at Heart Cadence Inc., a Canadian firm helping businesses with technology, customer experience and Government contracts.">
   <PageHeader
     eyebrow="About"
@@ -64,9 +88,18 @@ const people = [
             </div>
           </div>
           <p class="mt-4">{p.bio}</p>
+          {p.highlights && (
+            <>
+              <h4 class="mt-4 text-base">Selected experience</h4>
+              <ul class="mt-1 list-disc pl-5 grid gap-1">
+                {p.highlights.map((h) => <li>{h}</li>)}
+              </ul>
+            </>
+          )}
+          {p.tools && <p class="mt-4"><strong>Tools:</strong> {p.tools}</p>}
           {p.certs && (
             <>
-              <h4 class="mt-4 text-base">Active certifications</h4>
+              <h4 class="mt-4 text-base">Certifications and education</h4>
               <ul class="mt-1 list-disc pl-5 grid gap-1">
                 {p.certs.map((c) => <li>{c}</li>)}
               </ul>
