@@ -1,5 +1,7 @@
 ---
 // Privacy policy. Wording approved by the owner on 2026-12-06 (a full rewrite of this page).
+// KB-12 amendments approved by the owner on 2026-12-08: service providers named (Google Workspace, Cloudflare,
+// Turnstile only when booking is on, analytics vendors only when analytics are on) and Cloudflare Web Analytics disclosed.
 // Only two mechanical edits were made to the approved text: em dashes replaced (brand rule) and "honor" spelled "honour".
 // Parts that would be untrue while a feature is switched off appear only when that feature is on (BEGIN/END blocks below):
 // the browser-storage sentence drops the items for switched-off features, and the section numbers shift when analytics
@@ -28,9 +30,29 @@ const storageText = storageUses.length > 2
   : storageUses.join(' and ');
 // Section 3 (analytics) exists only when analytics are on, so the later sections are numbered from here.
 const n = (base: number) => (analyticsOn ? base : base - 1);
+
+// Service providers: name only what the build actually runs.
+const cloudflareUses = ['website hosting', 'security', bookingOn ? 'Turnstile spam protection' : null, 'website statistics', 'database storage']
+  .filter(Boolean) as string[];
+const listJoin = (items: string[]) => items.length > 2
+  ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+  : items.join(' and ');
+// BEGIN analytics
+const cfg = analytics();
+const analyticsProviders = [
+  cfg.posthog ? 'PostHog (website analytics)' : null,
+  cfg.gtmId ? 'Google Tag Manager (website analytics)' : null,
+].filter(Boolean) as string[];
+// END analytics
+const providers = [
+  `Cloudflare (${listJoin(cloudflareUses)})`,
+  'Google (Google Workspace for company email and scheduling)',
+  ...analyticsProviders,
+];
+const providersText = listJoin(providers);
 ---
 <Base title="Privacy policy" description="How Heart Cadence Inc. collects, uses and protects personal information.">
-  <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: December 6, 2026" />
+  <PageHeader eyebrow="Privacy" title="Privacy policy" intro="Last updated: December 8, 2026" />
 
   <div class="container-site prose-site">
     <p>
@@ -49,6 +71,7 @@ const n = (base: number) => (analyticsOn ? base : base - 1);
     <p>When you visit or interact with our website, we and our service providers automatically collect certain technical information to deliver, secure, and improve the site:</p>
     <ul>
       <li><strong>Device and connection data:</strong> Technical details such as your IP address, browser type, operating system, and referring URLs. We use this information for site delivery, security, spam prevention, and to approximate your general location.</li>
+      <li><strong>Website statistics:</strong> We use Cloudflare Web Analytics to count visits and page views and to measure page speed. It does not use cookies.</li>
       <li><strong>Cookies and local storage:</strong> We do not use advertising cookies. We use browser storage to {storageText}.</li>
       {/* BEGIN analytics */}
       {analyticsOn && <AnalyticsPrivacy part="collect" />}
@@ -75,7 +98,7 @@ const n = (base: number) => (analyticsOn ? base : base - 1);
     <h2>{n(4)}. How We Share Your Information</h2>
     <p>We share personal information only as necessary to operate our business and deliver our services:</p>
     <ul>
-      <li><strong>Service providers:</strong> We work with trusted third-party vendors who assist us with website hosting, security, database storage, email, scheduling, and analytics (such as Cloudflare, Google, and PostHog). These providers are given access only to the information needed to perform their services and handle data under their respective terms and privacy policies.</li>
+      <li><strong>Service providers:</strong> We work with trusted third-party vendors who help us with website hosting, security and spam protection, database storage, company email, scheduling, and analytics. These include {providersText}. These providers are given access only to the information needed to perform their services and handle data under their respective terms and privacy policies.</li>
       <li><strong>Legal compliance:</strong> We may disclose personal information if required to do so by law, court order, or valid governmental request, or to protect our legal rights.</li>
     </ul>
 
