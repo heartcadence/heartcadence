@@ -24,9 +24,9 @@ const people = [
     initials: 'JM',
     role: 'Founder and Principal Consultant',
     photo: '/images/jason-mcewan.webp',
-    bio: 'Jason has about 20 years of experience in IT, working in software, financial services, non-profit, managed IT services and call centre organizations. His expertise covers IT infrastructure, service desks and IT service management (ITSM). At Heart Cadence Inc., he leads technology, service desk and Government contract work.',
+    bio: 'Jason has about 20 years of IT experience in software, financial services, non-profit, managed IT services and call centres. He has run IT support for about 1,000 users across 6 sites, delivered a $1.2 million device refresh on time and on budget, and helped a service desk resolve tickets 25 to 35% faster. At Heart Cadence Inc., he leads technology, service desk and Government contract work.',
     highlights: [
-      'Manages firewalls, switches, routers, Wi-Fi and site-to-site VPN connections for networks spread across many sites. This includes an MPLS voice and data network across 3 countries and a network that reached 99.87% uptime.',
+      'Managed firewalls, switches, routers, Wi-Fi and site-to-site VPN connections for networks spread across many sites. This includes an MPLS voice and data network across 3 countries and a network that reached 99.87% uptime.',
       'Moved physical servers onto hypervisors (virtualization platforms), cutting hardware and running costs by 40%. Assessed 300+ virtual desktops and 50+ virtual servers to plan a storage upgrade.',
       'Set up offsite and cloud backups and disaster recovery plans that met their recovery targets in tests.',
       'Ran IT support for about 1,000 users at 6 sites in Canada, the US and Sweden. He led a team of 4 to 8 and managed budgets of up to $1.2 million.',
@@ -46,7 +46,7 @@ const people = [
     initials: 'RS',
     role: 'Director, Client Experience and Growth',
     photo: '/images/rory-stennett.webp',
-    bio: 'Rory has more than 20 years of experience in customer experience, service design and contact centre operations, in telecommunications, government, e-commerce, software and digital consulting. He helps clients design how customers experience their business, then builds the services, processes and tools behind it.',
+    bio: 'Rory has more than 20 years of experience in customer experience, service design and contact centre operations. He set up a government ministry’s first customer service branch, mapped 62 service touchpoints across 13 divisions, and has selected and rolled out Cisco and Avaya contact centre platforms. At Heart Cadence Inc., he helps clients design how their customers are served, then builds the processes and tools behind it.',
     highlights: [
       'As a director of customer experience, he set up customer segmentation, a white glove onboarding service, a closed-loop satisfaction program and the plan and rules for an AI virtual agent on voice and chat.',
       'Set up a government ministry’s first customer service branch and designed its front office from scratch, including personas, customer flow and accessibility. The ministry later won a national award for its front office.',
@@ -88,15 +88,6 @@ const people = [
             </div>
           </div>
           <p class="mt-4">{p.bio}</p>
-          {p.highlights && (
-            <>
-              <h4 class="mt-4 text-base">Selected experience</h4>
-              <ul class="mt-1 list-disc pl-5 grid gap-1">
-                {p.highlights.map((h) => <li>{h}</li>)}
-              </ul>
-            </>
-          )}
-          {p.tools && <p class="mt-4"><strong>Tools:</strong> {p.tools}</p>}
           {p.certs && (
             <>
               <h4 class="mt-4 text-base">Certifications and education</h4>
@@ -104,6 +95,15 @@ const people = [
                 {p.certs.map((c) => <li>{c}</li>)}
               </ul>
             </>
+          )}
+          {p.highlights && (
+            <details class="mt-4 rounded-[var(--radius-md)] bg-surface-alt border border-border p-4">
+              <summary class="cursor-pointer font-semibold text-heading">Full experience</summary>
+              <ul class="mt-3 list-disc pl-5 grid gap-1">
+                {p.highlights.map((h) => <li>{h}</li>)}
+              </ul>
+              {p.tools && <p class="mt-3"><strong>Tools:</strong> {p.tools}</p>}
+            </details>
           )}
         </li>
       ))}
