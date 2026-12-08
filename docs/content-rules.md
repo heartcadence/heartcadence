@@ -46,7 +46,7 @@ Posts also get Article and breadcrumb data and a sitemap entry automatically. In
 One page, one promise, one action.
 - **One goal.** The headline (`title`) repeats the promise of the ad. One button (`ctaLabel`, `ctaHref`), shown twice. Default destination is the booking page. Keep `variant: focused` (no menu to compete with the button).
 - **Short and plain.** About 350 words or fewer across at most a few sections. Say what the visitor gets, what happens on the call, and what to prepare. Section text is plain text: no links, formatting or HTML.
-- **Hidden from search** (`noindex: true`, the default). Landing pages are never in the sitemap. Change this only on purpose with the owner's agreement.
+- **Hidden from search** (`noindex: true`, the default), and left out of the sitemap. `noindex: false` opens a page to search and lists it in the sitemap: only on purpose, with the owner's agreement.
 - **Pictures** live in `public/`, with a real description. No pictures from other sites.
 - **Accessible:** contrast and button size come from the site; you supply image descriptions and clear button text.
 

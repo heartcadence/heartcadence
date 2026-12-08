@@ -24,6 +24,7 @@ function walk(dir) {
 const pages = [...walk(path.join(dist, 'blog')), ...walk(path.join(dist, 'lp'))];
 const titles = new Map();
 const noindexUrls = new Set();
+const indexableLanding = new Set(); // landing pages whose file says noindex: false
 const strip = (html) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
 
 for (const file of pages) {
@@ -43,7 +44,10 @@ for (const file of pages) {
   const desc = (html.match(/<meta name="description" content="([^"]*)"/) ?? [])[1];
   if (!desc || desc.length < LIMITS.description.min || desc.length > LIMITS.description.max) fail(rel, `description missing or not ${LIMITS.description.min} to ${LIMITS.description.max} characters`);
   if (/<meta name="robots" content="[^"]*noindex/.test(html)) noindexUrls.add(rel);
-  if (isLanding && !noindexUrls.has(rel)) console.log(`note: ${rel} is indexable (landing pages are noindex by default)`);
+  if (isLanding && !noindexUrls.has(rel)) {
+    indexableLanding.add(rel);
+    console.log(`note: ${rel} is open to search engines (its file says noindex: false; landing pages are hidden by default)`);
+  }
 
   // Headings in order, no skipped level
   const levels = [...main.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
@@ -89,12 +93,16 @@ for (const file of pages) {
   if (banned) fail(rel, `contains the word "${banned[0]}"`);
 }
 
-// The sitemap must not list pages that ask search engines to skip them.
+// The sitemap must not list pages that ask search engines to skip them (a hidden landing page that leaks in fails here),
+// and a landing page that opted in to search (noindex: false) must be listed.
 const sitemap = path.join(dist, 'sitemap-0.xml');
 if (fs.existsSync(sitemap)) {
+  const listed = new Set();
   for (const m of fs.readFileSync(sitemap, 'utf8').matchAll(/<loc>https:\/\/[^/]+(\/(?:blog|lp)\/[^<]*)<\/loc>/g)) {
+    listed.add(m[1]);
     if (noindexUrls.has(m[1])) fail(m[1], 'is in the sitemap but marked noindex');
   }
+  for (const rel of indexableLanding) if (!listed.has(rel)) fail(rel, 'says noindex: false but is missing from the sitemap (see the sitemap filter in astro.config.mjs)');
 }
 
 if (warnings.length) console.log(`check-content: ${warnings.length} warning(s), not failures\n- ${warnings.join('\n- ')}`);

@@ -26,7 +26,7 @@ Run `node scripts/check-content.mjs` after `npm run build` (with `PUBLIC_FEATURE
 
 ## Ad landing pages
 - One page per ad group, with the headline matching the ad promise. One main call to action (the booking page by default), with nothing competing for attention. Keep the copy short.
-- Pages are `noindex` by default. Those sources do not say whether ad pages should be indexed; keep them noindex unless the owner decides otherwise. The check reports any indexable landing page. Alternate versions of one page should use a canonical link to the preferred page, not noindex.
+- Pages are `noindex` by default. Those sources do not say whether ad pages should be indexed; keep them noindex unless the owner decides otherwise (`/lp/certificate-readiness/` is open to search by owner decision, December 7, 2026). The check reports any landing page open to search and fails if one is missing from the sitemap. Alternate versions of one page should use a canonical link to the preferred page, not noindex.
 - WCAG 2.2 AA: contrast 4.5 to 1, buttons and links at least 24 px, visible focus that no banner covers, labelled form fields with text errors. **(partly checked: h1, headings, alt text, link text)**
 - Tracking only after consent, nothing sent otherwise (see `docs/integrations/analytics-consent.md`). Disclose what is collected in the privacy page before switching on any ad tracking.
 
