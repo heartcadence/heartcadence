@@ -1,5 +1,5 @@
 ---
-import { SITE, NAV } from '../site';
+import { SITE, NAV, BOOKING_LINK } from '../site';
 // BEGIN analytics
 import { analytics } from '../lib/analytics-config';
 const analyticsOn = analytics().enabled;
@@ -38,7 +38,7 @@ const year = new Date().getFullYear();
         {/* END blog */}
         <li><a href="/government-buyers/" class="text-text hover:text-link">For Government Buyers</a></li>
         <li><a href="/technology-providers/" class="text-text hover:text-link">Technology providers</a></li>
-        <li><a href="/book-a-call/" class="text-text hover:text-link">Book a call</a></li>
+        <li><a {...BOOKING_LINK} class="text-text hover:text-link">Book a call</a></li>
       </ul>
     </nav>
     <div class="grid gap-2 content-start">
