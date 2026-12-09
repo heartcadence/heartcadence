@@ -22,7 +22,7 @@ const rel = external ? 'noopener' : undefined;
         <h1 class="lp-h1">{title}</h1>
         <p class="lp-lede">{description}</p>
         <div class="lp-cta-row">
-          <a class="btn-primary lp-btn" href={ctaHref} data-lp-cta rel={rel}>{ctaLabel}</a>
+          <a class="btn-primary lp-btn" href={ctaHref} data-lp-cta rel={rel} target={external ? "_blank" : undefined}>{ctaLabel}</a>
           {ctaNote && <span class="lp-cta-note">{ctaNote}</span>}
         </div>
       </div>
@@ -72,13 +72,13 @@ const rel = external ? 'noopener' : undefined;
         <div class="container-site">
           <h2>{closing.heading}</h2>
           {paragraphs(closing.body).map((text) => <p>{text}</p>)}
-          <p class="lp-cta-row"><a class="btn-primary lp-btn" href={ctaHref} data-lp-cta rel={rel}>{ctaLabel}</a></p>
+          <p class="lp-cta-row"><a class="btn-primary lp-btn" href={ctaHref} data-lp-cta rel={rel} target={external ? "_blank" : undefined}>{ctaLabel}</a></p>
           {closing.note && <p class="lp-closing-note">{closing.note}</p>}
         </div>
       </section>
     ) : (
       <div class="container-site lp-final">
-        <p><a class="btn-primary" href={ctaHref} data-lp-cta rel={rel}>{ctaLabel}</a></p>
+        <p><a class="btn-primary" href={ctaHref} data-lp-cta rel={rel} target={external ? "_blank" : undefined}>{ctaLabel}</a></p>
       </div>
     )}
   </div>

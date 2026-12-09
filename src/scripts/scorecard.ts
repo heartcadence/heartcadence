@@ -3,6 +3,7 @@
 // submitResults() saves to D1 and emails the lead notice with the PDF (KB-157, KB-166). KB-158 and KB-159 plug in on the server.
 import type { Scorecard } from '../data/scorecards';
 import { gaugeSvg, setNeedle } from '../lib/gauge';
+import { SITE } from '../site';
 
 interface Answer { key: string; label: string; points: number }
 interface State {
@@ -178,8 +179,8 @@ if (dataEl && app) {
     const high = r.total >= SC.bands[SC.bands.length - 1].min;
     const cta = ctaFor(r.total);
     const buttons = selfServe && !high
-      ? `<a class="btn-primary" href="${SC.serviceHref}">${esc(SC.serviceLabel)}</a><a class="btn-secondary" href="/book-a-call/">Book a call</a>`
-      : `<a class="btn-primary" href="/book-a-call/">Book a call</a><a class="btn-secondary" href="${SC.serviceHref}">${esc(SC.serviceLabel)}</a>`;
+      ? `<a class="btn-primary" href="${SC.serviceHref}">${esc(SC.serviceLabel)}</a><a class="btn-secondary" href="${SITE.bookingUrl}" target="_blank" rel="noopener">Book a call</a>`
+      : `<a class="btn-primary" href="${SITE.bookingUrl}" target="_blank" rel="noopener">Book a call</a><a class="btn-secondary" href="${SC.serviceHref}">${esc(SC.serviceLabel)}</a>`;
     const first = c.name.split(' ')[0];
     const tip = (t: { text: string; href?: string; linkText?: string }) =>
       `<li>${esc(t.text)}${t.href ? ` <a href="${esc(t.href)}" rel="noopener">${esc(t.linkText || 'Learn more')}<span class="sr-only"> (external site)</span></a>` : ''}</li>`;

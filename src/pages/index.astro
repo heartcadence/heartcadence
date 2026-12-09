@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import CtaBand from '../components/CtaBand.astro';
+import { BOOKING_LINK } from '../site';
 import allProviders from '../data/providers.json';
 
 // Logos marked "featured" in src/data/providers.json show in the strip below.
@@ -80,7 +81,7 @@ const steps = [
       Heart Cadence Inc. (HCI) helps Canadian businesses choose, set up and run the phone, contact centre, network, security and service desk tools their teams and customers rely on. One team, from the first call to go-live.
     </p>
     <div class="mt-8 flex flex-wrap gap-3">
-      <a href="/book-a-call/" class="btn-primary">Book a call</a>
+      <a {...BOOKING_LINK} class="btn-primary">Book a call</a>
       <a href="/technology-providers/" class="btn-secondary">See the providers we work with</a>
     </div>
     <p class="mt-6 text-sm text-text-muted">Based in Brantford, Ontario. Working with businesses across Canada.</p>

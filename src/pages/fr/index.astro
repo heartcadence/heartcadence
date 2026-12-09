@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { SITE, UNSPSC, NAICS } from '../../site';
+import { SITE, UNSPSC, NAICS, BOOKING_LINK } from '../../site';
 ---
 <Base
   title="En français"
@@ -113,7 +113,7 @@ import { SITE, UNSPSC, NAICS } from '../../site';
       </dl>
       <div class="mt-6 flex flex-wrap gap-3">
         <a href="/documents/heart-cadence-enonce-de-capacites-fr.pdf" class="btn-primary" download>Télécharger l’énoncé de capacités (PDF)</a>
-        <a href="/book-a-call/" class="btn-secondary" hreflang="en">Prendre rendez-vous (en anglais)</a>
+        <a {...BOOKING_LINK} class="btn-secondary" hreflang="en">Prendre rendez-vous (en anglais)</a>
         <a href="/" class="btn-secondary" hreflang="en" lang="en">English site</a>
       </div>
     </div>
