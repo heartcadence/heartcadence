@@ -16,6 +16,10 @@ export const SITE = {
   bookingUrl: import.meta.env.PUBLIC_BOOKING_URL || 'https://calendar.app.google/V6h1nuQzcqCTs3jT7',
 };
 
+// Every "Book a call" button goes straight to the Google Calendar schedule above, in a new tab.
+// Spread on a link: <a {...BOOKING_LINK}>. The /book-a-call/ page stays for text links and the scorecard PDF.
+export const BOOKING_LINK = { href: SITE.bookingUrl, target: '_blank', rel: 'noopener' } as const;
+
 export const NAV = [
   { href: '/services/', label: 'Services' },
   { href: '/how-we-work/', label: 'How we work' },
