@@ -1,0 +1,27 @@
+---
+// The announcement banner. Rendered in the page's HTML above the header, so its space is there from the first paint
+// (no layout shift). Shown only on pages that pass `announcement` to Base, with PUBLIC_FEATURE_ANNOUNCEMENT on.
+// No dismiss button and no click tracking: it is a plain link. Styles are inline so a build with the switch off
+// carries no extra CSS.
+import { activeAnnouncement } from '../../lib/announcement';
+
+const item = activeAnnouncement();
+// Passed through set:html: an is:inline style tag would print a {`...`} wrapper literally and break every rule.
+const css = [
+  '.hci-announce { background: var(--heading); color: var(--surface); font-size: 0.9375rem; line-height: 1.45; }',
+  // Dark theme: a raised navy strip with light text, rather than a bright inverted strip.
+  '[data-theme="dark"] .hci-announce { background: var(--surface-alt); color: var(--heading); border-bottom: 1px solid var(--border); }',
+  '.hci-announce p { margin: 0; padding-block: 0.625rem; text-align: center; }',
+  '.hci-announce a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }',
+  '.hci-announce a:hover { text-decoration-thickness: 2px; }',
+  '.hci-announce a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }',
+].join('\n');
+---
+{item && (
+  <div class="hci-announce" role="region" aria-label="Announcement">
+    <style is:inline set:html={css} />
+    <div class="container-site">
+      <p>{item.message} <a href={item.href}>{item.linkLabel}</a></p>
+    </div>
+  </div>
+)}

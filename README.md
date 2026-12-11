@@ -38,6 +38,7 @@ Features are off by default. Only the exact text `true` turns one on. Set them i
 | `PUBLIC_FEATURE_ANALYTICS` | Consent-gated PostHog and Google Tag Manager; needs a vendor key too | Build time |
 | `PUBLIC_FEATURE_BLOG` | Blog pages from `src/content/blog/` | Build time |
 | `PUBLIC_FEATURE_LANDING` | Ad landing pages from `src/content/landing/` | Build time |
+| `PUBLIC_FEATURE_ANNOUNCEMENT` | Home-page announcement banner from `src/data/announcement.ts` | Build time |
 
 With a flag off, the built pages are identical to a build without the feature. `PUBLIC_BOOKING_URL` is separate: an optional override of the Google Calendar link that `/book-a-call/` shows when on-site booking is off (default in `src/site.ts`). Settings for each feature are listed in its page under [`docs/integrations/`](docs/integrations/).
 

@@ -1,4 +1,5 @@
 ---
+import { BOOKING_LINK } from '../site';
 interface Props { title?: string; text?: string; adviceLink?: boolean }
 const {
   title = 'See if we are a good fit',
@@ -13,6 +14,6 @@ const {
       <p class="mt-3">{text}</p>
       {adviceLink && <p class="mt-3"><a href="/how-we-work/#ongoing-advice">Already working with us? Ask about ongoing advice.</a></p>}
     </div>
-    <a href="/book-a-call/" class="btn-primary mt-6 md:mt-0 shrink-0">Book a call</a>
+    <a {...BOOKING_LINK} class="btn-primary mt-6 md:mt-0 shrink-0">Book a call</a>
   </div>
 </section>
