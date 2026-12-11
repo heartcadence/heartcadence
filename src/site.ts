@@ -1,4 +1,5 @@
 // Company facts used across the site. Change them here, not on each page.
+import { bookingLinkFor } from './lib/bookingLink';
 
 export const SITE = {
   name: 'Heart Cadence Inc.',
@@ -16,9 +17,12 @@ export const SITE = {
   bookingUrl: import.meta.env.PUBLIC_BOOKING_URL || 'https://calendar.app.google/V6h1nuQzcqCTs3jT7',
 };
 
-// Every "Book a call" button goes straight to the Google Calendar schedule above, in a new tab.
-// Spread on a link: <a {...BOOKING_LINK}>. The /book-a-call/ page stays for text links and the scorecard PDF.
-export const BOOKING_LINK = { href: SITE.bookingUrl, target: '_blank', rel: 'noopener' } as const;
+// True only when PUBLIC_FEATURE_BOOKING is exactly "true" at build time (the same literal test as book-a-call.astro).
+export const BOOKING_ON = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true';
+
+// Every "Book a call" button. Switch on: the on-site booking page. Off or unset: the Google Calendar schedule above, in a new tab.
+// Spread on a link: <a {...BOOKING_LINK}>. See src/lib/bookingLink.ts. Text links in blog posts always use /book-a-call/.
+export const BOOKING_LINK = bookingLinkFor(BOOKING_ON, SITE.bookingUrl);
 
 export const NAV = [
   { href: '/services/', label: 'Services' },
