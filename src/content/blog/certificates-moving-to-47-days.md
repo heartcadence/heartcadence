@@ -1,10 +1,10 @@
 ---
 title: "Certificates are moving to 47 days. What breaks first?"
 description: "Public TLS certificates drop from 200 to 100 days in March 2027 and to 47 days in 2029. What fails when one expires, and how to get ready."
-publishedDate: 2026-12-07
+publishedDate: 2026-12-10
 author: Heart Cadence Inc.
 tags: [certificates, cyber-security, post-quantum]
-draft: true
+draft: false
 ---
 The longest a public website certificate can last is now 200 days. On March 15, 2027 the limit drops to 100 days, and on March 15, 2029 to 47 days. A team that renews certificates by hand, from a calendar reminder, will start missing dates well before 2029. Find every certificate you have, give each one an owner, and automate the renewals you can.
 
