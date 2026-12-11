@@ -1,10 +1,10 @@
 ---
 title: "The data you send today has a shelf life"
 description: "Encrypted data can be copied now and read once quantum computers are strong enough. Which data is at risk, the dates that are moving, and where to start."
-publishedDate: 2026-12-07
+publishedDate: 2026-12-10
 author: Heart Cadence Inc.
 tags: [post-quantum, encryption, cyber-security]
-draft: true
+draft: false
 ---
 Some of the data your business sends today could be read years from now. Attackers can copy encrypted traffic now and keep it until a large enough quantum computer exists to break the encryption. If that data still needs to be private then, it is already at risk. The first step is to know where you use encryption and how long each kind of data has to stay secret.
 
