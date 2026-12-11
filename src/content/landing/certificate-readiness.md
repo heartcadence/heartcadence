@@ -4,7 +4,7 @@ description: "Public website certificates now last 200 days at most, and the lim
 campaign: pqc
 variant: focused
 ctaLabel: Book a promotional free call
-ctaHref: https://calendar.app.google/V6h1nuQzcqCTs3jT7
+ctaHref: /book-a-call/?from=post-quantum
 noindex: false
 eyebrow: Certificate and post-quantum readiness
 ctaNote: 30 minutes

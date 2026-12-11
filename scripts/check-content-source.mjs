@@ -107,7 +107,7 @@ for (const collection of ['blog', 'landing']) {
       if (data.variant === 'standard') warn(rel, 'standard layout keeps the full menu, which competes with the one button. Use focused unless there is a reason');
       if (typeof data.ctaHref === 'string' && /^https:/.test(data.ctaHref)) warn(rel, 'the button leaves this site, so the booking and its tracking are not on our pages');
       if (words(copy) > LIMITS.landingWords) warn(rel, `${words(copy)} words of copy: keep an ad page short (about ${LIMITS.landingWords} words or fewer)`);
-      const toBooking = data.ctaHref === undefined || /^\/book-a-call\/?$/.test(String(data.ctaHref));
+      const toBooking = data.ctaHref === undefined || /^\/book-a-call\/?(\?.*)?$/.test(String(data.ctaHref));
       if (toBooking && !PROMO_LABEL.test(String(data.ctaLabel ?? ''))) warn(rel, `the button goes to the booking page: say "${PROMOTIONAL_CALL}" in the label (for example "Book a ${PROMOTIONAL_CALL}")`);
     }
   }
