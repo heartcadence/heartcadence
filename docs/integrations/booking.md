@@ -70,6 +70,34 @@ Test values for Turnstile are from Cloudflare's "Test your Turnstile implementat
 8. **Production.** Note the current Time Travel bookmark of `hci-scorecards` first (dashboard, or `wrangler d1 time-travel info hci-scorecards`), as the safety net (7 days on Free). Check the table list as in step 3, run the same file on `hci-scorecards`, add the `BOOKING_DB` binding for Production pointing at `hci-scorecards`, then redeploy. One procedure, one file, no migration tracking. (Checked 2026-12-06 in the Cloudflare D1 list: no booking database existed. The tables inside `hci-scorecards` were not checked, hence the table check.)
 9. Production: approve the wording, questions, emails and privacy text; set real keys and the calendar id; set the flag. If the Production build fails with a message about placeholders, that is the guard working: approve the wording in `src/data/bookingCopy.ts` (set `copyApproved`) first.
 
+## Where the "Book a call" buttons go
+One switch decides, at build time: `PUBLIC_FEATURE_BOOKING` exactly `true`.
+- **On:** every button goes to `/book-a-call/` in the same tab. The landing page keeps its `?from=` label (`certificate-readiness.md` is written as `/book-a-call/?from=post-quantum`).
+- **Off or unset:** every button is the Google Calendar link, in a new tab (`PUBLIC_BOOKING_URL`, else the built-in default), exactly as before online booking. Any landing `ctaHref` that starts with `/book-a-call/` is shown as that Google link, so nobody reaches the half-set-up page.
+- Code: `src/lib/bookingLink.ts` (the rule), `BOOKING_LINK` in `src/site.ts` (spread on every button), `LandingPage.astro` (landing buttons). Plain text links in blog posts always point at `/book-a-call/`, which shows the Google link when the switch is off. `tests/booking/link.test.ts` fails if a button is wired by hand to either address.
+
+## Preview set-up (do first; Pages > Settings > Variables and secrets > Preview)
+Read from the dashboard on 2026-12-10: Preview has only the Gmail settings, `NOTIFY_TO` and the two Turnstile test keys, and a single `DB` binding to `hci-scorecards-dev`. Add:
+| Name | Kind | Value |
+| --- | --- | --- |
+| `BOOKING_DB` (Bindings, D1) | binding | `hci-scorecards-dev`. Keep `DB` as it is |
+| `BOOKING_IP_SECRET` | Secret | new random value, not the Production one |
+| `GOOGLE_CALENDAR_ID` | Text | the owner chooses: a separate test calendar (keeps test events off the real one, preferred), or the main calendar with each test event deleted afterwards |
+| `BOOKING_TEST_LABEL` | Text | `[TEST]` |
+| `PUBLIC_FEATURE_BOOKING` | Text | `true` |
+| the other switches | Text | `PUBLIC_FEATURE_ANALYTICS`, `PUBLIC_FEATURE_BLOG`, `PUBLIC_FEATURE_LANDING` as on Production, so Preview looks like the live site |
+Then create the `bookings` table on `hci-scorecards-dev` (`migrations/booking/0001_init.sql`), retry the latest `dev` deployment, and make one test booking on the Preview address. Proof: the event is on the test calendar with a Meet link and a `[TEST]` title, both emails and the owner notice arrive, the row has a non-empty `ip_hash`, and a scorecard test submission still arrives.
+
+## Production go-live checklist (in this order)
+State read on 2026-12-10: Production already has `BOOKING_IP_SECRET`, `GOOGLE_CALENDAR_ID`, `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and `PUBLIC_FEATURE_BOOKING=false`; it has no `BOOKING_DB` binding. Nothing here changes the live site until step 5. Owner = Rory or Jason, whoever has the dashboard.
+1. **Database table.** Note the Time Travel bookmark of `hci-scorecards`, check the table list (no `bookings` yet), run `migrations/booking/0001_init.sql`. *Proof:* the table list shows `bookings` and still shows the scorecard tables; a scorecard test submission still arrives.
+2. **Binding.** Production: add `BOOKING_DB` pointing at `hci-scorecards`; leave `DB` alone. *Proof:* both names show in the Production bindings list.
+3. **Check the existing settings.** `BOOKING_IP_SECRET` differs from Preview's; `GOOGLE_CALENDAR_ID` is the real calendar; the Turnstile widget (Jason) lists `heartcadence.com`, and `www.heartcadence.com` if used, in its hostnames. *Proof:* the names are present and the hostnames are confirmed by Jason.
+4. **Privacy line for `?from=`.** Jason approves one sentence for `src/pages/privacy.astro`, for example: "If you reach the booking page from one of our campaign pages, we keep the name of that page with your booking." Booking itself is already covered by the approved text. *Proof:* Jason's yes, recorded in the build log.
+5. **The switch.** Change `PUBLIC_FEATURE_BOOKING` from `false` to `true` in Production, then redeploy (a Production build; the wording guard passes because the wording is approved). *Proof:* the build is green and the header "Book a call" button opens `/book-a-call/`.
+6. **Live test.** Book one real time with a plus-tag email on heartcadence.com, then through `/book-a-call/?from=post-quantum`. *Proof:* the page shows Booked, the event is on the calendar with a Meet link, and the confirmation email, Google's invitation and the owner notice arrive. Cancel the test event afterwards.
+7. **If anything fails:** set `PUBLIC_FEATURE_BOOKING` back to `false` (or delete it) and redeploy at once (see "How to unwind"). *Proof:* every "Book a call" button is the Google link again, in a new tab, and `/book-a-call/` shows the Google link.
+
 ## Draft emails (for the owner to approve; plain text, no attachments)
 Visitor, subject `Your call with Heart Cadence Inc.: Wednesday, December 9, 2026, 9:00 a.m. to 9:30 a.m. Eastern Time`:
 
@@ -98,7 +126,7 @@ Owner notice, subject `New booking: Test Person, Wednesday, December 9, 2026, 9:
 Every failure is JSON, never a bare 500, and the page offers "email us at info@heartcadence.com". Calendar not set up or token refused: slots 503. Database missing: 503. Turnstile down or secret missing: 503 (fails closed). Emails fail: the booking still stands, the page says the email could not be sent, and the row records why. Google fails at create: row `failed`, slot freed, visitor told to email. To free a slot after deleting an event by hand, set that row's `status` to `cancelled`.
 
 ## How to unwind
-1. **Switch the flag off** (Production variable, then a new build). The page returns to the Google appointment link and the API answers 404. Nothing else is needed for a pause.
+1. **Switch the flag off** (unset the Production variable, then redeploy). Every "Book a call" button and the `/book-a-call/` page return to the Google appointment link, and the API answers 404. Nothing else is needed for a pause. A test proves the buttons follow the switch both ways.
 2. To remove the code, squash-revert this PR on `dev`. To re-adopt after a revert, revert the revert; the Production flag stays off until the owner flips it.
 3. **What survives a revert**: the `bookings` table (in the scorecard databases) and every booked call, which must still be honoured (they are also on the Google calendar); the Google grant (Calendar scopes) on the refresh token; the Turnstile widget; the Pages settings. A revert removes the code only.
 4. Removing the data is a separate, deliberate step, not run by any PR. Export first (`wrangler d1 export hci-scorecards --remote --table bookings --output bookings.sql`; `[CONFIRM]` the `--table` flag; without it the export also holds the scorecard leads and must be handled as lead data; keep it off synced folders), then drop the table, only after the owner agrees: `DROP TABLE bookings;` on each database. **Never** drop, delete or restore the database itself to remove bookings: it holds the scorecard leads. If it is dropped, a later revert-of-the-revert will not recreate it (nothing tracks applied migrations); run `0001_init.sql` again by hand.

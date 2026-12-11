@@ -63,6 +63,23 @@ if (on('BOOKING')) {
 
 if (on('LANDING')) checked.push('LANDING (reported only: no landing content exists yet)');
 
+if (on('ANNOUNCEMENT')) {
+  checked.push('ANNOUNCEMENT');
+  // The banner itself can be empty (no entry, or past its end date), so only a reported note for the home page.
+  const home = read('index.html') ?? '';
+  // The banner styles itself in an inline style tag; a stray template wrapper there silently drops every rule.
+  if (/class="hci-announce"/.test(home) && !/<style>\.hci-announce \{/.test(home)) problems.push('ANNOUNCEMENT: the banner style on the home page is malformed (expected <style>.hci-announce {...).');
+  if (!/class="hci-announce"/.test(home)) console.log('check-flags-built: note: ANNOUNCEMENT is on, but the home page has no banner (no entry, or past its end date).');
+  // With landing pages built, a focused page must carry the menu for banner visitors.
+  const lp = join(dist, 'lp');
+  const lpPages = existsSync(lp) ? readdirSync(lp).filter((d) => existsSync(join(lp, d, 'index.html'))) : [];
+  for (const d of lpPages) {
+    const page = read(join('lp', d, 'index.html')) ?? '';
+    // A standard page has the menu anyway; a focused page has it only through the banner rule (marked data-via-nav).
+    if (!/id="menu-button"/.test(page)) problems.push(`ANNOUNCEMENT is on, but /lp/${d}/ has no menu for banner visitors (data-via-nav).`);
+  }
+}
+
 if (checked.length === 0) problems.push('no PUBLIC_FEATURE_* switch is set to "true", so this is not a flags-on build.');
 
 if (problems.length) {

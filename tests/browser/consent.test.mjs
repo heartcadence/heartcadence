@@ -234,13 +234,14 @@ test('returning visitor who turned analytics off, with a stale PostHog consent f
   await context.close();
 });
 
-test('switch off: Turn off is a full stop, as before', async () => {
+test('switch off: turning off through Cookie settings is a full stop, as before', async () => {
   const { context, page, log } = await visitor({ restricted: false, switchOff: true });
   await page.goto(site.origin + '/');
   await page.waitForSelector('#hci-consent-notice:not([hidden])');
   assert.ok(await waitFor(() => pageviews(log).length === 1));
   const before = log.posthog;
-  await reloading(page, () => page.click('#hci-notice-off'));
+  await page.click('[data-consent-settings]');
+  await reloading(page, () => page.click('#hci-consent-reject'));
   await settle();
   assert.equal(log.posthog, before, 'nothing is sent after Turn off');
   assert.equal(log.chunk, 1, 'PostHog is not fetched again');

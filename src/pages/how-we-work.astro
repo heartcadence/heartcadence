@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import CtaBand from '../components/CtaBand.astro';
+import { BOOKING_LINK } from '../site';
 
 const steps = [
   {
@@ -75,7 +76,7 @@ const principles = [
     <p class="mt-6 max-w-3xl">
       We agree on the scope and how often we meet. Then we check in on that schedule and flag anything that needs your attention.
     </p>
-    <p class="mt-4"><a href="/book-a-call/" class="btn-primary">Ask about ongoing advice</a></p>
+    <p class="mt-4"><a {...BOOKING_LINK} class="btn-primary">Ask about ongoing advice</a></p>
   </section>
 
   <section class="container-site mt-16">

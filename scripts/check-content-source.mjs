@@ -91,13 +91,23 @@ for (const collection of ['blog', 'landing']) {
       else if (!headings.some((h) => h.endsWith('?'))) warn(rel, 'no heading reads as a question');
       if (words(body) < LIMITS.postWordsMin) warn(rel, `only ${words(body)} words: thin content (do not pad, but check the post answers the question fully)`);
     } else {
-      const copy = (data.sections ?? []).map((s) => `${s?.heading ?? ''} ${s?.body ?? ''}`).join(' ');
-      if (/\]\(|https?:\/\/|<\w+[^>]*>|\*\*|^#{1,6}\s/m.test((data.sections ?? []).map((s) => s?.body ?? '').join('\n'))) fail(rel, 'landing text is shown as plain text: no links, HTML or Markdown in a section (the one button is the only link)');
-      if (data.noindex === false) warn(rel, 'noindex is off: this ad page can appear in search results. Only on purpose, with the owner\'s agreement');
+      // Every piece of visible copy: the sections plus the optional design parts (eyebrow, keyFigure, timeline, checklist, closing).
+      const kf = data.keyFigure ?? {};
+      const tl = data.timeline ?? {};
+      const cl = data.checklist ?? {};
+      const cz = data.closing ?? {};
+      const extra = [
+        data.eyebrow, data.ctaNote, kf.label, kf.figure, kf.text, kf.footnote,
+        tl.heading, ...(tl.steps ?? []).flatMap((s) => [s?.figure, s?.text]), tl.source,
+        cl.heading, ...(cl.items ?? []), cz.heading, cz.body, cz.note,
+      ].filter((t) => typeof t === 'string');
+      const copy = [...(data.sections ?? []).map((s) => `${s?.heading ?? ''} ${s?.body ?? ''}`), ...extra].join(' ');
+      if (/\]\(|https?:\/\/|<\w+[^>]*>|\*\*|^#{1,6}\s/m.test([...(data.sections ?? []).map((s) => s?.body ?? ''), ...extra].join('\n'))) fail(rel, 'landing text is shown as plain text: no links, HTML or Markdown in a section (the one button is the only link)');
+      if (data.noindex === false) warn(rel, 'noindex is off: this ad page can appear in search results and is listed in the sitemap. Only on purpose, with the owner\'s agreement');
       if (data.variant === 'standard') warn(rel, 'standard layout keeps the full menu, which competes with the one button. Use focused unless there is a reason');
       if (typeof data.ctaHref === 'string' && /^https:/.test(data.ctaHref)) warn(rel, 'the button leaves this site, so the booking and its tracking are not on our pages');
       if (words(copy) > LIMITS.landingWords) warn(rel, `${words(copy)} words of copy: keep an ad page short (about ${LIMITS.landingWords} words or fewer)`);
-      const toBooking = data.ctaHref === undefined || /^\/book-a-call\/?$/.test(String(data.ctaHref));
+      const toBooking = data.ctaHref === undefined || /^\/book-a-call\/?(\?.*)?$/.test(String(data.ctaHref));
       if (toBooking && !PROMO_LABEL.test(String(data.ctaLabel ?? ''))) warn(rel, `the button goes to the booking page: say "${PROMOTIONAL_CALL}" in the label (for example "Book a ${PROMOTIONAL_CALL}")`);
     }
   }

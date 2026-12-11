@@ -1,12 +1,22 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
-import { NAV } from '../site';
+import { NAV, BOOKING_LINK } from '../site';
+// BEGIN announcement
+import { announcementOn } from '../lib/announcement';
+// END announcement
 
 interface Props { lang?: 'en' | 'fr'; variant?: 'standard' | 'focused' /* landing */ }
 const { lang = 'en' } = Astro.props;
 // BEGIN landing
 const focused = Astro.props.variant === 'focused'; // ad landing pages: logo and theme switch only
 // END landing
+// BEGIN announcement
+// On a focused page the menu is also built, marked data-via-nav, and shown only to visitors who came from the
+// announcement banner (Base.astro adds the head script and style). Off: the focused page is as before.
+const viaNav = focused && announcementOn();
+const showNav = !focused || viaNav;
+const viaAttr = viaNav ? '' : undefined;
+// END announcement
 const path = Astro.url.pathname;
 const isCurrent = (href: string) =>
   path === href || path === href.replace(/\/$/, '') || (href === '/government/' && path.startsWith('/government-buyers')) ||
@@ -20,8 +30,8 @@ const isCurrent = (href: string) =>
     </a>
 
     {/* BEGIN landing */}
-    {!focused && (
-    <nav aria-label="Main" class="hidden lg:block">
+    {showNav && (
+    <nav aria-label="Main" class="hidden lg:block" data-via-nav={viaAttr}>
       <ul class="flex items-center gap-6 text-[0.9375rem]">
         {NAV.map((item) => (
           <li>
@@ -41,14 +51,15 @@ const isCurrent = (href: string) =>
 
     <div class="flex items-center gap-3">
       {/* BEGIN landing */}
-      {!focused && <a href="/book-a-call/" class="btn-primary hidden sm:inline-flex">{lang === 'fr' ? 'Prendre rendez-vous' : 'Book a call'}</a>}
+      {showNav && <a {...BOOKING_LINK} class="btn-primary hidden sm:inline-flex" data-via-nav={viaAttr}>{lang === 'fr' ? 'Prendre rendez-vous' : 'Book a call'}</a>}
       {/* END landing */}
       <ThemeToggle />
       {/* BEGIN landing */}
-      {!focused && (
+      {showNav && (
       <button
         type="button"
         id="menu-button"
+        data-via-nav={viaAttr}
         class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[var(--radius-sm)] border border-control-border text-heading"
         aria-expanded="false"
         aria-controls="mobile-menu"
@@ -61,15 +72,15 @@ const isCurrent = (href: string) =>
   </div>
 
   {/* BEGIN landing */}
-  {!focused && (
-  <nav id="mobile-menu" aria-label="Main" class="lg:hidden border-t border-border" hidden>
+  {showNav && (
+  <nav id="mobile-menu" aria-label="Main" class="lg:hidden border-t border-border" hidden data-via-nav={viaAttr}>
     <ul class="container-site py-3">
       {NAV.map((item) => (
         <li>
           <a href={item.href} class="block py-3 text-text no-underline" aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a>
         </li>
       ))}
-      <li><a href="/book-a-call/" class="block py-3 font-semibold no-underline">Book a call</a></li>
+      <li><a {...BOOKING_LINK} class="block py-3 font-semibold no-underline">Book a call</a></li>
       {lang === 'fr' && (
         <li><a href="/" lang="en" class="block py-3 text-text no-underline">English</a></li>
       )}
