@@ -4,10 +4,10 @@ Switch: `PUBLIC_FEATURE_LANDING=true` (build time). Off by default. With it off,
 
 ## What it adds
 - One page per Markdown file in `src/content/landing/`. The file name is the address: `certificate-keys.md` becomes `/lp/certificate-keys/`. The fields are listed in `docs/integrations/content-collections.md`. A missing or invalid field fails the build.
-- A simplified header for ad pages (`variant: focused`, the default): logo and light/dark switch only, with no menu, no French link and no header button, so the page has one thing to click. `variant: standard` keeps the normal header. The footer, with the privacy link and Cookie settings, is the same on every page.
+- A simplified header for ad pages (`variant: focused`, the default): logo and light/dark switch only, with no menu, no French link and no header button, so the page has one thing to click. `variant: standard` keeps the normal header. With `PUBLIC_FEATURE_ANNOUNCEMENT` on, a visitor who came from the home banner (`?via=home-banner`) sees the full menu on a focused page (`docs/integrations/announcement.md`). The footer, with the privacy link and Cookie settings, is the same on every page.
 - One main call to action, shown twice (under the intro and at the end). By default it goes to the booking page `/book-a-call/`. The booking logic is not touched.
 - Optional design parts, set in the page file: a line above the heading, a figure panel, a dated timeline with bars, a numbered checklist beside the sections, and a closing panel with the second button (`src/components/landing/LandingTimeline.astro` and `LandingPage.astro`, scoped styles only, light and dark). A page that sets none of them looks as before. The design was made in Claude Design (project "HCI certificate readiness landing page"); the components in this repository are the source of truth.
-- `noindex` by default, so ad pages stay out of search results. Landing pages are never listed in the sitemap (even if `noindex` is switched off), so a page meant for search needs a deliberate change.
+- `noindex` by default, so ad pages stay out of search results and out of the sitemap. A page meant for search says `noindex: false` in its file: it then has no robots meta tag and is listed in the sitemap. `src/lib/landing-index.mjs` reads that line for the sitemap filter in `astro.config.mjs`. Only `certificate-readiness` is open to search (owner decision, December 7, 2026).
 - The first page is `src/content/landing/certificate-readiness.md` (`/lp/certificate-readiness/`), for the certificate and post-quantum campaign. Copy the template below to start another.
 
 ## Template
@@ -33,10 +33,10 @@ In the body text, a blank line starts a new paragraph (inside quotes it is writt
 - `[CONFIRM]` on a real preview once analytics is live: the click leaves the page straight away, so check that `cta_clicked` reaches the analytics tool before the page unloads.
 
 ## Shared files touched (small labelled `landing` blocks)
-`src/layouts/Base.astro` (the `variant` prop), `src/components/Header.astro` (hides the menu and button when focused), `src/styles/theme.css` (`@source not` lines so Tailwind does not read landing files), `astro.config.mjs` (sitemap filter excludes `/lp/`). New files: `src/pages/lp/[slug].astro`, `src/components/landing/LandingPage.astro`, `src/components/landing/LandingTimeline.astro`, `src/lib/landing.ts`, `src/lib/attribution.ts`.
+`src/layouts/Base.astro` (the `variant` prop), `src/components/Header.astro` (hides the menu and button when focused), `src/styles/theme.css` (`@source not` lines so Tailwind does not read landing files), `astro.config.mjs` (sitemap filter: `/lp/` pages only when their file says `noindex: false`). New files: `src/pages/lp/[slug].astro`, `src/components/landing/LandingPage.astro`, `src/components/landing/LandingTimeline.astro`, `src/lib/landing.ts`, `src/lib/landing-index.mjs`, `src/lib/attribution.ts`.
 
 ## Checking
-`PUBLIC_FEATURE_LANDING=true npm run build`, then `node scripts/check-content.mjs`. It checks one h1, canonical, title and description, headings, image alt text, link text, brand voice, and that no noindex page is in the sitemap. It reports any indexable landing page.
+`PUBLIC_FEATURE_LANDING=true npm run build`, then `node scripts/check-content.mjs`. It checks one h1, canonical, title and description, headings, image alt text, link text, brand voice, that no noindex page is in the sitemap, and that a landing page with `noindex: false` is in it. It reports any landing page open to search. `verify-build.mjs` also fails if any page in the sitemap is marked noindex.
 
 ## Free-tier cost
 Static pages only. No function calls, no new host in the Content Security Policy, no third-party images or fonts. Hero images must be files on this site.

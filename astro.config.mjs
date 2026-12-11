@@ -6,7 +6,10 @@ import { headersIntegration } from './src/integrations/headers.ts';
 // BEGIN blog
 import { blogSerialize } from './src/lib/blog-dates.mjs';
 // END blog
+import { landingSitemapFilter } from './src/lib/landing-index.mjs'; // landing
 import { analyticsIntegration } from './src/integrations/analytics.ts';
+
+const landingListed = landingSitemapFilter(); // landing
 
 export default defineConfig({
   site: 'https://heartcadence.com',
@@ -22,7 +25,8 @@ export default defineConfig({
   // One integration per line, so a feature adds or removes a single line.
   integrations: [
     // blog: real lastmod for blog pages only (src/lib/blog-dates.mjs); other URLs are untouched
-    sitemap({ filter: (page) => !page.includes('/scorecards/') && !page.includes('/lp/') && !page.includes('/fr/'), serialize: blogSerialize() }), // landing: ad pages are never listed in the sitemap
+    // landing: an ad page is listed only when its file says noindex: false (src/lib/landing-index.mjs)
+    sitemap({ filter: (page) => !page.includes('/scorecards/') && landingListed(page) && !page.includes('/fr/'), serialize: blogSerialize() }),
     headersIntegration(),
     analyticsIntegration(),
   ],

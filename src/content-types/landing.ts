@@ -4,7 +4,6 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { optional, imageWithAlt, kebab, sitePath, fileDate } from './helpers';
-import { SITE } from '../site';
 
 // Plain text for the optional design parts below. Like section text, it is shown as written: no links or Markdown.
 const line = (max: number) => z.string().trim().min(2).max(max);
@@ -17,8 +16,9 @@ export const landingSchema = z.object({
   // How much of the normal site chrome shows: "focused" is the simplified layout for ads, "standard" keeps the full navigation.
   variant: z.enum(['focused', 'standard']).default('focused'),
   ctaLabel: z.string().trim().min(2).max(40),
-  // A path on this site or an https link. Defaults to the Google Calendar booking schedule.
-  ctaHref: z.union([sitePath, z.url({ protocol: /^https$/ })]).default(SITE.bookingUrl),
+  // A path on this site or an https link. Defaults to the booking page. With the booking switch off, the page shows the Google Calendar link
+  // instead of any /book-a-call/ address (src/lib/bookingLink.ts).
+  ctaHref: z.union([sitePath, z.url({ protocol: /^https$/ })]).default('/book-a-call/'),
   // Ad pages stay out of search results unless someone turns this off on purpose.
   noindex: z.boolean().default(true),
   heroImage: optional(imageWithAlt),

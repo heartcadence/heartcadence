@@ -7,10 +7,14 @@
 import Base from '../../layouts/Base.astro';
 import LandingTimeline from './LandingTimeline.astro';
 import { paragraphs, type LandingEntry } from '../../lib/landing';
+import { resolveCtaHref } from '../../lib/bookingLink';
+import { SITE, BOOKING_ON } from '../../site';
 
 interface Props { page: LandingEntry }
 const { page } = Astro.props;
-const { title, description, campaign, variant, ctaLabel, ctaHref, noindex, heroImage, sections, eyebrow, ctaNote, keyFigure, timeline, checklist, closing } = page.data;
+const { title, description, campaign, variant, ctaLabel, ctaHref: writtenHref, noindex, heroImage, sections, eyebrow, ctaNote, keyFigure, timeline, checklist, closing } = page.data;
+// With the booking switch off, a /book-a-call/ address is shown as the Google Calendar link (opens in a new tab).
+const ctaHref = resolveCtaHref(writtenHref, BOOKING_ON, SITE.bookingUrl);
 const external = /^https:/.test(ctaHref);
 const rel = external ? 'noopener' : undefined;
 ---

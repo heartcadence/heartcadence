@@ -38,7 +38,7 @@ The file name is the page address.
 | `variant` | `focused` (default, simplified layout for ads) or `standard` |
 | `ctaLabel` | Required, 2 to 40 characters |
 | `ctaHref` | Path on this site or https link. Defaults to `/book-a-call/` |
-| `noindex` | Defaults to `true`: the page stays out of search results |
+| `noindex` | Defaults to `true`: the page stays out of search results and the sitemap. `false` opens it to search and lists it in the sitemap (owner's agreement) |
 | `heroImage` | Optional `{ src, alt }`, same rules as `ogImage` |
 | `sections` | Required, 1 to 8 entries of `heading` and `body` (blank line between paragraphs) |
 | `eyebrow`, `ctaNote` | Optional short lines: above the heading, and beside the first button (for example "30 minutes") |
