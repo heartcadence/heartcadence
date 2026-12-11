@@ -1,10 +1,10 @@
 ---
 title: "Start with an inventory: the certificates and keys you forgot"
 description: "Before any post-quantum move, list every certificate and key you use. Where they hide, what to record, and what crypto-agility means in practice."
-publishedDate: 2026-12-07
+publishedDate: 2026-12-10
 author: Heart Cadence Inc.
 tags: [certificates, post-quantum, encryption]
-draft: true
+draft: false
 ---
 The first step toward post-quantum readiness is a list of every certificate and key your business uses, where each one lives, and who owns it. The Canadian Centre for Cyber Security puts this inventory at the top of its advice for organizations. It is also the step that prevents many certificate outages, so the work pays off before any quantum computer arrives.
 

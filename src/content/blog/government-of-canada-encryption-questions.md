@@ -1,10 +1,10 @@
 ---
 title: "Selling to the Government of Canada? Expect encryption questions"
 description: "Since April 1, 2026, new federal contracts with a digital component carry post-quantum clauses. What the rules say, and what a supplier should have ready."
-publishedDate: 2026-12-07
+publishedDate: 2026-12-10
 author: Heart Cadence Inc.
 tags: [post-quantum, government-contracts, encryption]
-draft: true
+draft: false
 ---
 If you sell IT products or services to the federal government, expect buyers to ask about your encryption. Since April 1, 2026, departments must include post-quantum procurement clauses in new contracts that have a digital component. The duty sits with the departments, not with you, and there is no separate vendor deadline in the policy. But the questions land with suppliers, so have your answers ready.
 

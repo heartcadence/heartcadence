@@ -1,10 +1,10 @@
 ---
 title: "From spreadsheet to automatic renewal: where Key Manager Plus fits"
 description: "What a certificate lifecycle tool does, what ManageEngine Key Manager Plus covers, where it stops, and when a spreadsheet is still enough."
-publishedDate: 2026-12-07
+publishedDate: 2026-12-10
 author: Heart Cadence Inc.
 tags: [certificates, automation, post-quantum]
-draft: true
+draft: false
 ---
 A certificate lifecycle tool finds your certificates and keys, warns you before they expire, renews them and installs the new ones. ManageEngine Key Manager Plus is one of these tools. Heart Cadence Inc. is an authorized ManageEngine reseller, so we sell it, and that is why this post also says where it stops and when you may not need it.
 
