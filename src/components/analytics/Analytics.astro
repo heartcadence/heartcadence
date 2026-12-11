@@ -8,11 +8,6 @@
 import { analytics } from '../../lib/analytics-config';
 
 const cfg = analytics();
-const parties = [
-  cfg.posthog ? 'PostHog (site analytics)' : null,
-  cfg.gtmId ? 'Google Tag Manager (tag management)' : null,
-].filter(Boolean) as string[];
-const partyText = parties.join(' and ');
 // The cookieless field is added only when that switch is on, so with it off the blob is exactly as before.
 const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?.host ?? null, gtmId: cfg.gtmId, ...(cfg.cookieless ? { cookieless: true } : {}) };
 ---
@@ -20,33 +15,35 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 
 <!-- Opt-in screen: shown to visitors in Quebec, the EEA, the UK, Switzerland and similar places, to anyone sending
      Global Privacy Control or Do Not Track, when the region cannot be confirmed, and whenever "Cookie settings" is chosen.
-     Accept and Reject are the same size and weight. Nothing loads until Accept. English only. -->
+     Decline and Accept are the same size and weight (both use btn-primary). Nothing loads until Accept. English only.
+     WORDING IS A DRAFT until Jason approves it (restyle, 2026-12-09). Previous wording: see the pull request. -->
 <div id="hci-consent-banner" hidden tabindex="-1" role="dialog" aria-labelledby="hci-consent-title" lang="en"
   class="hci-consent">
-  <p id="hci-consent-title" class="hci-title">Can we use analytics?</p>
-  <p class="hci-text">
-    With your agreement we use {partyText} to see how visitors use this site, so we can improve it. Nothing is loaded
-    until you choose. You can change your mind at any time with Cookie settings in the footer.
-    {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
-  </p>
-  <div class="hci-actions">
-    <button type="button" id="hci-consent-reject" class="btn-secondary">Reject analytics</button>
-    <button type="button" id="hci-consent-accept" class="btn-secondary">Accept analytics</button>
+  <div class="hci-inner">
+    <p id="hci-consent-title" class="hci-title">Can we use analytics?</p>
+    <p class="hci-text">
+      With your agreement we count visits and clicks on this site to improve it. You can change this any time with Cookie settings in the footer. <a href="/privacy/" class="hci-link">Privacy policy</a>
+    </p>
+    <div class="hci-actions">
+      <button type="button" id="hci-consent-accept" class="btn-primary">Accept</button>
+      <button type="button" id="hci-consent-reject" class="btn-primary">Decline</button>
+    </div>
   </div>
 </div>
 
 <!-- Notice: shown once to visitors outside those places, when analytics have just been switched on by default. -->
+<!-- Same draft-wording note as above. The only button is OK; turning analytics off is done with Cookie settings in the footer, which opens the full Decline/Accept choice. -->
 <div id="hci-consent-notice" hidden role="region" aria-labelledby="hci-notice-title" lang="en"
   class="hci-consent">
-  <p id="hci-notice-title" class="hci-title">Analytics are on</p>
-  <p class="hci-text">
-    We use {partyText} to understand how this site is used and to improve its performance and function. This is on by
-    default and you can turn it off at any time, here or with Cookie settings in the footer.
-    {" "}<a href="/privacy/" class="hci-link">Privacy policy</a>
-  </p>
-  <div class="hci-actions">
-    <button type="button" id="hci-notice-off" class="btn-secondary">Turn off analytics</button>
-    <button type="button" id="hci-notice-ok" class="btn-primary">OK</button>
+  <div class="hci-inner">
+    <p id="hci-notice-title" class="hci-title">Analytics are on</p>
+    <p class="hci-text">
+      We count visits and clicks on this site to improve it. You can turn it off any time with
+      Cookie settings in the footer. <a href="/privacy/" class="hci-link">Privacy policy</a>
+    </p>
+    <div class="hci-actions">
+      <button type="button" id="hci-notice-ok" class="btn-primary">OK</button>
+    </div>
   </div>
 </div>
 
@@ -173,7 +170,6 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 
   $('hci-consent-accept')?.addEventListener('click', accept);
   $('hci-consent-reject')?.addEventListener('click', withdraw);
-  $('hci-notice-off')?.addEventListener('click', withdraw);
   $('hci-notice-ok')?.addEventListener('click', hide);
   // The footer control always opens the full, equal choice.
   document.querySelectorAll('[data-consent-settings]').forEach((el) => el.addEventListener('click', () => showBanner(true)));
@@ -199,13 +195,15 @@ const config = { posthogKey: cfg.posthog?.key ?? null, posthogHost: cfg.posthog?
 </script>
 
 <style>
-  .hci-consent { position: fixed; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; z-index: 50; max-width: 36rem; margin: 0 auto; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--card-shadow); }
+  /* One bar across the bottom of the screen: heading, one short paragraph, two equal full-width buttons. */
+  .hci-consent { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--card-shadow); }
   .hci-consent[hidden] { display: none; }
   .hci-consent:focus { outline: none; }
-  .hci-title { margin: 0; font-weight: 600; color: var(--heading); }
-  .hci-text { margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.5; }
-  .hci-link { color: var(--link); }
-  .hci-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
-  .hci-actions > button { flex: 1 1 auto; cursor: pointer; }
-  @media (min-width: 640px) { .hci-consent { padding: 1.25rem; } .hci-actions > button { flex: 0 0 auto; } }
+  .hci-inner { max-width: 40rem; margin: 0 auto; }
+  .hci-title { margin: 0; font-family: var(--font-serif); font-size: 1.375rem; line-height: 1.25; font-weight: 600; color: var(--heading); }
+  .hci-text { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.5; }
+  .hci-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .hci-actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.25rem; }
+  .hci-actions > button { width: 100%; min-height: 3.25rem; font-size: 1.0625rem; cursor: pointer; }
+  @media (min-width: 640px) { .hci-actions { flex-direction: row; } .hci-actions > button { flex: 1 1 0; } }
 </style>

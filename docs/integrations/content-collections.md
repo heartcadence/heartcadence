@@ -38,9 +38,15 @@ The file name is the page address.
 | `variant` | `focused` (default, simplified layout for ads) or `standard` |
 | `ctaLabel` | Required, 2 to 40 characters |
 | `ctaHref` | Path on this site or https link. Defaults to `/book-a-call/` |
-| `noindex` | Defaults to `true`: the page stays out of search results |
+| `noindex` | Defaults to `true`: the page stays out of search results and the sitemap. `false` opens it to search and lists it in the sitemap (owner's agreement) |
 | `heroImage` | Optional `{ src, alt }`, same rules as `ogImage` |
 | `sections` | Required, 1 to 8 entries of `heading` and `body` (blank line between paragraphs) |
+| `eyebrow`, `ctaNote` | Optional short lines: above the heading, and beside the first button (for example "30 minutes") |
+| `keyFigure` | Optional `{ label, figure, text, footnote }`: one figure in a panel beside the heading |
+| `timeline` | Optional `{ heading, steps, barMax, source }`. Each step is `{ date, figure, value, text }`; it shows "In force" once its date has passed when the site is built, "Coming" before. With `barMax`, each step gets a bar as long as `value` compared with `barMax` |
+| `checklist` | Optional `{ heading, items }`: 1 to 8 numbered lines shown beside the sections |
+| `closing` | Optional `{ heading, body, note }`: the closing panel with the second button |
+All landing text is plain text: no links or Markdown. The 350-word limit counts these fields too.
 
 ## What happens when a file is wrong
 The build fails and names the file and the field (for example `blog → my-post: author Required`). Nothing is published. Fix the file and build again.

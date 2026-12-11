@@ -1,0 +1,56 @@
+---
+// Dated steps with an "In force" or "Coming" label worked out at build time, and optional bars that compare
+// each step's value with barMax. Plain text only. Design: Claude Design project "HCI certificate readiness landing page".
+import { longDate, inForce, type LandingEntry } from '../../lib/landing';
+
+interface Props { timeline: NonNullable<LandingEntry['data']['timeline']> }
+const { timeline } = Astro.props;
+const { heading, steps, barMax, source } = timeline;
+const rows = steps.map((step) => {
+  const now = inForce(step.date);
+  const width = barMax && step.value ? Math.max(2, Math.min(100, Math.round((step.value / barMax) * 100))) : null;
+  return { ...step, now, width, when: longDate(step.date) };
+});
+---
+<section class="lp-band" aria-labelledby="lp-timeline-h">
+  <div class="container-site">
+    <h2 id="lp-timeline-h" class="lp-h2">{heading}</h2>
+    <ol class="lp-steps">
+      {rows.map((row) => (
+        <li class:list={['lp-step', { 'is-now': row.now }]}>
+          <div class="lp-step-top">
+            <span class="lp-date">{row.when}</span>
+            <span class="lp-chip">{row.now ? 'In force' : 'Coming'}</span>
+          </div>
+          <p class="lp-fig">{row.figure}</p>
+          {row.width !== null && (
+            <div class="lp-bar" aria-hidden="true"><span style={`width:${row.width}%`}></span></div>
+          )}
+          <p class="lp-step-text">{row.text}</p>
+        </li>
+      ))}
+    </ol>
+    {source && <p class="lp-src">{source}</p>}
+  </div>
+</section>
+
+<style>
+  .lp-band { background: var(--surface); border-block: 1px solid var(--border); padding-block: 3.5rem; }
+  .lp-h2 { max-width: 30ch; }
+  .lp-steps { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.75rem; grid-template-columns: minmax(0, 1fr); }
+  .lp-step { display: grid; gap: 0.5rem; align-content: start; padding-top: 1.25rem; border-top: 2px solid var(--border); }
+  .lp-step.is-now { border-top-color: var(--accent); }
+  .lp-step-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .lp-date { font-size: 0.9375rem; font-weight: 600; color: var(--text-muted); }
+  .lp-chip { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 999px; border: 1px solid var(--control-border); color: var(--text-muted); }
+  .is-now .lp-chip { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .lp-fig { margin: 0; font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; font-size: 2.5rem; line-height: 1.05; font-weight: 600; color: var(--heading); }
+  .lp-bar { height: 10px; border-radius: 2px; background: var(--surface-alt); overflow: hidden; }
+  .lp-bar span { display: block; height: 100%; border-radius: 2px; background: var(--text-muted); }
+  .is-now .lp-bar span { background: var(--accent); }
+  .lp-step-text { margin: 0; font-size: 1rem; }
+  .lp-src { margin-top: 1.75rem; font-size: 0.875rem; color: var(--text-muted); max-width: 46rem; }
+  @media (min-width: 48rem) {
+    .lp-steps { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2rem; }
+  }
+</style>

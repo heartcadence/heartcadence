@@ -25,8 +25,14 @@
 @source not "../pages/lp";
 @source not "../components/landing";
 @source not "../lib/landing.ts";
+@source not "../lib/landing-index.mjs";
 @source not "../lib/attribution.ts";
 /* END landing */
+/* BEGIN announcement: the banner styles itself inline, so Tailwind must not read its files */
+@source not "../components/announcement";
+@source not "../lib/announcement.ts";
+@source not "../data/announcement.ts";
+/* END announcement */
 /* analytics: its banner uses its own scoped styles, so Tailwind must not read it and add classes to every build */
 @source not "../components/analytics";
 @source not "../lib/strip-click-ids.ts";
