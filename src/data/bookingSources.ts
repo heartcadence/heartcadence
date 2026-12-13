@@ -13,6 +13,8 @@ export interface BookingSource {
 
 export const BOOKING_SOURCES: Record<string, BookingSource> = {
   'post-quantum': { description: 'Post-quantum encryption landing page', topic: 'Getting ready for post-quantum encryption' },
+  'cx': { description: 'Customer experience leads page (sounding board)', topic: 'Customer experience tools: a talk-it-through call' },
+  'it-pqc': { description: 'IT leads page (post-quantum risk and mitigation)', topic: 'Post-quantum encryption: where to start' },
 };
 
 export const SOURCE_LABEL_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
