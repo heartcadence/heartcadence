@@ -4,6 +4,7 @@
 // Talks to /api/booking/slots and /api/booking/create. Keeps everything in memory only: nothing is stored in the browser.
 // track('booking_confirmed') fires only after the server has said the booking is confirmed.
 import { track } from '../lib/track';
+import { tagsFromSearch } from '../data/bookingTags';
 
 interface Question { id: string; label: string; help?: string; type: 'text' | 'textarea' | 'select'; required: boolean; maxLength: number; options?: string[] }
 interface Copy {
@@ -37,7 +38,10 @@ if (dataEl && app) {
   // The landing page the visitor came from, only if it is a listed label. Anything else in the address is dropped here.
   const fromParam = new URLSearchParams(location.search).get('from') ?? '';
   const from = sources.includes(fromParam) ? fromParam : '';
-  const steps: Exclude<Step, 'done'>[] = from ? ['details', 'time', 'confirm'] : ['details', 'issue', 'time', 'confirm'];
+  // Campaign tags from the address (bookingTags.ts). A tagged visitor, by label or by tag, is not asked the question.
+  const utm = tagsFromSearch(location.search);
+  const tagged = Boolean(from) || Object.keys(utm).length > 0;
+  const steps: Exclude<Step, 'done'>[] = tagged ? ['details', 'time', 'confirm'] : ['details', 'issue', 'time', 'confirm'];
   const prev = (step: Step): Step => steps[Math.max(0, steps.indexOf(step as Exclude<Step, 'done'>) - 1)];
 
   const S = {
@@ -137,7 +141,7 @@ if (dataEl && app) {
       if (!/^[^\s@<>",;()\\]+@[^\s@<>",;()\\]+\.[^\s@<>",;()\\]{2,}$/.test(S.email) || S.email.includes('..')) S.errors.email = 'Enter a valid email address.';
       if (Object.keys(S.errors).length) { renderDetails(); focusFirstError(); return; }
       S.alert = '';
-      if (from) { S.step = 'time'; void renderTime(); } else { S.step = 'issue'; renderQuestions(); }
+      if (tagged) { S.step = 'time'; void renderTime(); } else { S.step = 'issue'; renderQuestions(); }
     });
   }
   function readDetails() {
@@ -351,7 +355,7 @@ if (dataEl && app) {
       const res = await fetch('/api/booking/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: from ? {} : S.answers, from, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website, retryKey: S.retryKey }),
+        body: JSON.stringify({ name: S.name, email: S.email, company: S.company, answers: tagged ? {} : S.answers, from, utm, slot: S.slot, ackPromo: S.ack, turnstileToken: S.token, website: S.website, retryKey: S.retryKey }),
       });
       status = res.status;
       out = await res.json().catch(() => ({}));
@@ -367,8 +371,9 @@ if (dataEl && app) {
       renderDone();
       if (!S.tracked) {
         S.tracked = true;
-        // from is a listed label or empty, never raw address text.
-        track('booking_confirmed', { lang: 'en', hours_ahead: Math.max(0, Math.round((Date.parse(S.confirmed.start) - Date.now()) / 3_600_000)), from: from || 'none' });
+        // from is a listed label or empty, and utm holds only tags that passed bookingTags.ts: never raw address text.
+        // The tags say which campaign and email version produced the booking. track() sends nothing without consent.
+        track('booking_confirmed', { lang: 'en', hours_ahead: Math.max(0, Math.round((Date.parse(S.confirmed.start) - Date.now()) / 3_600_000)), from: from || 'none', ...utm });
       }
       return;
     }
@@ -379,7 +384,7 @@ if (dataEl && app) {
       const keys = Object.keys(out.fields);
       S.alert = copy.errors.check;
       if (keys.some((k) => ['name', 'email'].includes(k))) { S.step = 'details'; renderDetails(); }
-      else if (keys.some((k) => k.startsWith('q_')) && !from) { S.step = 'issue'; renderQuestions(); }
+      else if (keys.some((k) => k.startsWith('q_')) && !tagged) { S.step = 'issue'; renderQuestions(); }
       else if (keys.includes('slot')) { S.step = 'time'; S.slot = ''; void renderTime(); }
       else renderConfirm();
       focusFirstError();

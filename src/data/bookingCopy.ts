@@ -39,6 +39,8 @@ export const BOOKING_COPY = {
     empty: 'There are no open times in the next two weeks. Email us and we will find a time.',
   },
 
+  // Calendar event topic for a visitor who came with campaign tags and no listed landing label. The visitor sees the event.
+  taggedTopic: 'A first conversation about your technology',
   expect: [
     'We ask about your business, your customers and your goals.',
     'We talk about the tools you use today and what is not working.',

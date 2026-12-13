@@ -17,6 +17,7 @@ const BOOKING_SOURCES = [
   'src/data/bookingCopy.ts',
   'src/data/bookingQuestions.ts',
   'src/data/bookingSources.ts',
+  'src/data/bookingTags.ts',
   'src/headers/booking.ts',
 ];
 // Words that would mean booking code reaches into the scorecard feature's data.

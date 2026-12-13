@@ -95,7 +95,7 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
 
   const endMs = input.slotMs + SLOT_MS;
   const endIso = new Date(endMs).toISOString();
-  const emailInput = { id, name: input.name, email: input.email, company: input.company, answers: input.answers, from: input.from, startMs: input.slotMs, endMs, meetUrl: null as string | null, testLabel: clean(env.BOOKING_TEST_LABEL, 30) };
+  const emailInput = { id, name: input.name, email: input.email, company: input.company, answers: input.answers, from: input.from, utm: input.utm, startMs: input.slotMs, endMs, meetUrl: null as string | null, testLabel: clean(env.BOOKING_TEST_LABEL, 30) };
 
   // 2b. An unfinished earlier attempt (pending or failed) may have made the Google event and then lost the answer, or the
   // Function may have stopped before the confirmed mark. Ask Google first: if the event is there, the booking is real.
@@ -153,8 +153,8 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
     db,
     {
       id, hostId: host.id, nowIso, startIso: input.slotIso, endIso, name: input.name, email: input.email, emailNorm: input.emailNorm, company: input.company,
-      // The landing-page label is kept with the answers (as from_page) because it replaces the question for those visitors.
-      answersJson: JSON.stringify(input.from ? { ...input.answers, from_page: input.from } : input.answers), ipHash, userAgent: clean(request.headers.get('User-Agent'), 300),
+      // The landing-page label (as from_page) and the campaign tags are kept with the answers: for those visitors they replace the question.
+      answersJson: JSON.stringify({ ...input.answers, ...(input.from ? { from_page: input.from } : {}), ...input.utm }), ipHash, userAgent: clean(request.headers.get('User-Agent'), 300),
     },
     existing,
   );

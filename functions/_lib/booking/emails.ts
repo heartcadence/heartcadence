@@ -4,6 +4,7 @@
 import { BOOKING_QUESTIONS } from '../../../src/data/bookingQuestions.ts';
 import { BOOKING_COPY } from '../../../src/data/bookingCopy.ts';
 import { BOOKING_SOURCES } from '../../../src/data/bookingSources.ts';
+import type { Tags } from '../../../src/data/bookingTags.ts';
 import { BOOKING } from './config.ts';
 
 // One formatter per zone and style, created once (the free plan allows 10 ms of CPU).
@@ -24,6 +25,8 @@ export interface EmailInput {
   answers: Record<string, string>;
   /** A listed landing-page label, or empty. */
   from: string;
+  /** Campaign tags that passed the rule, possibly none. For the owner only. */
+  utm: Tags;
   startMs: number;
   endMs: number;
   meetUrl: string | null;
@@ -67,6 +70,7 @@ export function ownerNoticeEmail(i: EmailInput): { subject: string; text: string
     `Video link: ${i.meetUrl ?? '(none)'}`,
     '',
     `Came from: ${cameFrom(i)}`,
+    ...(hasTags(i) ? [`Campaign tags: ${Object.entries(i.utm).map(([k, v]) => `${k}=${v}`).join('; ')}`] : []),
     '',
     'Their answers:',
     ...answerLines(i, '- '),
@@ -77,10 +81,11 @@ export function ownerNoticeEmail(i: EmailInput): { subject: string; text: string
   return { subject: `${label(i.testLabel)}New booking: ${i.name}, ${whenText(i.startMs, i.endMs)}`, text: lines.join('\n') };
 }
 
-// The landing page, from the listed labels only. A visitor from one skips the questions, so say so instead of "(no answer)".
-const cameFrom = (i: EmailInput): string => (i.from ? `${BOOKING_SOURCES[i.from]?.description ?? i.from} (?from=${i.from})` : 'the booking page directly');
+// The landing page, from the listed labels only. A tagged visitor skips the questions, so say so instead of "(no answer)".
+const hasTags = (i: EmailInput): boolean => Object.keys(i.utm).length > 0;
+const cameFrom = (i: EmailInput): string => (i.from ? `${BOOKING_SOURCES[i.from]?.description ?? i.from} (?from=${i.from})` : hasTags(i) ? 'a campaign link' : 'the booking page directly');
 const answerLines = (i: EmailInput, bullet: string): string[] =>
-  BOOKING_QUESTIONS.map((q) => `${bullet}${q.label} ${i.answers[q.id] || (i.from ? '(not asked: came from a landing page)' : '(no answer)')}`);
+  BOOKING_QUESTIONS.map((q) => `${bullet}${q.label} ${i.answers[q.id] || (i.from ? '(not asked: came from a landing page)' : hasTags(i) ? '(not asked: came from a campaign link)' : '(no answer)')}`);
 
 export const eventSummary = (i: EmailInput): string => `${label(i.testLabel)}Promotional free call: ${i.name}`;
 
@@ -92,8 +97,8 @@ export function eventDescription(i: EmailInput): string {
     `Company: ${i.company || '(not given)'}`,
     `Email: ${i.email}`,
     '',
-    // The visitor sees this event too: a topic line for landing-page visitors, never where they came from.
-    ...(i.from ? [`Topic: ${BOOKING_SOURCES[i.from]?.topic ?? ''}`] : answerLines(i, '')),
+    // The visitor sees this event too: a topic line for tagged visitors, never where they came from or a tag value.
+    ...(i.from ? [`Topic: ${BOOKING_SOURCES[i.from]?.topic ?? ''}`] : hasTags(i) ? [`Topic: ${BOOKING_COPY.taggedTopic}`] : answerLines(i, '')),
     '',
     `Reference: ${i.id}`,
   ].join('\n');

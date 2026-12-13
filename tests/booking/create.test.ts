@@ -406,3 +406,37 @@ test('real-world email addresses are accepted, including a plus tag (owner check
   const [row] = await rows();
   assert.equal(row.email_norm, 'first.last+tag@example.invalid', 'the plus tag is kept, not stripped');
 });
+
+test('a campaign tag skips the question; the tags are stored and shown to the owner, never to the visitor', async () => {
+  const utm = { utm_source: 'newsletter', utm_campaign: 'it-pqc', utm_content: 'version-b' };
+  const res = await create(form({ utm, answers: {} }));
+  assert.equal(res.status, 200);
+  const [row] = await rows();
+  assert.deepEqual(JSON.parse(row.answers_json), { issue: '', ...utm });
+  const [toVisitor, toOwner] = world.sent;
+  assert.match(toOwner.text, /Campaign tags: utm_source=newsletter; utm_campaign=it-pqc; utm_content=version-b/);
+  assert.match(toOwner.text, /Came from: a campaign link/);
+  assert.match(toOwner.text, /\(not asked: came from a campaign link\)/);
+  const ev = [...world.events.values()][0].body;
+  assert.match(ev.description, /Topic: A first conversation about your technology/);
+  for (const seen of [toVisitor.subject + toVisitor.text, ev.description + ev.summary]) assert.ok(!/utm_|version-b|newsletter/.test(seen), 'no tag value where the visitor can see it');
+});
+
+test('a listed label and tags together: the label gives the topic, both are stored', async () => {
+  assert.equal((await create(form({ from: 'it-pqc', utm: { utm_content: 'version-a' }, answers: {} }))).status, 200);
+  const [row] = await rows();
+  assert.deepEqual(JSON.parse(row.answers_json), { issue: '', from_page: 'it-pqc', utm_content: 'version-a' });
+  assert.match([...world.events.values()][0].body.description, /Topic: Post-quantum encryption: where to start/);
+});
+
+test('tags that fail the rule do not count: the question stays required and nothing of them is kept', async () => {
+  for (const utm of [{ utm_source: 'x@evil.invalid' }, { utm_content: 'evil.invalid\r\nBcc: a' }, { gclid: 'evil.invalid' }, 'utm_source=evil.invalid', ['evil.invalid'], {}]) {
+    const res = await create(form({ utm, answers: {} }));
+    assert.equal(res.status, 400, JSON.stringify(utm));
+  }
+  assert.equal((await create(form({ utm: { utm_source: 'x@evil.invalid', gclid: 'evil.invalid' } }))).status, 200);
+  const [row] = await rows();
+  const everything = JSON.stringify(row) + world.sent.map((m) => m.subject + m.text).join('') + JSON.stringify([...world.events.values()]);
+  assert.ok(!everything.includes('evil.invalid') && !everything.includes('utm_'), 'the rejected value is nowhere');
+  assert.ok(!world.sent[1].text.includes('Campaign tags'), 'no tag line without tags');
+});
