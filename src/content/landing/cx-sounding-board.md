@@ -1,7 +1,7 @@
 ---
 # DRAFT: wording awaits Jason's approval. Do not enable in Production until he has approved it.
 title: "A second pair of eyes on your customer experience tools"
-description: "Phones, contact centre, chat and the tools around them. A promotional free call to talk through what you run and what you are weighing."
+description: "Talk through your phones, contact centre or CRM, and any change you are weighing, on a promotional free call."
 campaign: cx-sounding-board
 variant: focused
 ctaLabel: Book a promotional free call

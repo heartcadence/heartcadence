@@ -27,9 +27,9 @@ timeline:
   source: "Sources: NIST, August 13, 2024; Treasury Board of Canada Secretariat notice, October 9, 2025; CA/Browser Forum ballot SC-081v3, April 11, 2025."
 sections:
   - heading: What is the risk for your team?
-    body: "Attackers can copy encrypted data now and read it once a strong enough quantum computer exists. The Canadian Centre for Cyber Security says today's quantum computers are not strong enough yet, so the real question is how long each kind of data has to stay private.\n\nThe nearer risk is simpler. Certificates will renew far more often, and buyers who follow the federal rules will ask suppliers about their encryption."
+    body: "Attackers can copy encrypted data now and read it once a strong enough quantum computer exists. The Canadian Centre for Cyber Security says today's quantum computers are not strong enough yet, so the question for your team is how long each kind of data has to stay private.\n\nOther changes come sooner. You will renew certificates far more often. If you sell to government, expect questions about your encryption."
   - heading: What can you do about it?
-    body: "Start with a list. Write down where you use encryption: certificates, email, VPN, cloud services, phone systems, backups and the software your vendors ship. For each kind of data, note how long it must stay private. Then ask your main vendors when they will support the NIST post-quantum standards.\n\nThe aim is to know where encryption sits, so you can change it in a sensible order."
+    body: "Start with a list. Write down where you use encryption: certificates, email, VPN, cloud services, phone systems, backups and the software your vendors ship. For each kind of data, note how long it must stay private. Then ask your main vendors when they will support the NIST post-quantum standards.\n\nWith that list you can decide what to change first."
 checklist:
   heading: What we cover on the call
   items:
@@ -40,6 +40,6 @@ checklist:
     - Whether a tool would help, or a simple process is enough.
 closing:
   heading: How the call works
-  body: "A 30-minute promotional free call with Heart Cadence Inc. Bring a rough list of your systems. We agree on a first order of work."
+  body: "A 30-minute promotional free call with Heart Cadence Inc. Bring a rough list of your systems. Together we decide what to do first."
   note: Heart Cadence Inc. is an authorized ManageEngine reseller. If a tool fits, we can show you ManageEngine Key Manager Plus. If it does not, we will say so.
 ---
