@@ -24,7 +24,10 @@ const people = [
     initials: 'JM',
     role: 'Founder and Principal Consultant',
     photo: '/images/jason-mcewan.webp',
-    bio: 'Jason has about 20 years of IT experience in software, financial services, non-profit, managed IT services and call centres. He has run IT support for about 1,000 users across 6 sites, delivered a $1.2 million device refresh on time and on budget, and helped a service desk resolve tickets 25 to 35% faster. At Heart Cadence Inc., he leads technology, service desk and Government contract work.',
+    bio: [
+      'Jason has spent close to 20 years in IT, and the part he enjoys most is fixing what slows people down. He has worked in software, financial services, non-profits, managed IT services and call centres. In every one he looked for the same thing: where a team or its customers were settling for less than they should.',
+      'He started Heart Cadence to give small and mid-sized businesses someone in their corner. That means honest advice, the right tools and support that actually shows up. He leads HCI’s technology, service desk and government contract work from Brantford, Ontario.',
+    ],
     highlights: [
       'Managed firewalls, switches, routers, Wi-Fi and site-to-site VPN connections for networks spread across many sites. This includes an MPLS voice and data network across 3 countries and a network that reached 99.87% uptime.',
       'Moved physical servers onto hypervisors (virtualization platforms), cutting hardware and running costs by 40%. Assessed 300+ virtual desktops and 50+ virtual servers to plan a storage upgrade.',
@@ -87,7 +90,7 @@ const people = [
               <p class="text-text-muted">{p.role}</p>
             </div>
           </div>
-          <p class="mt-4">{p.bio}</p>
+          {(Array.isArray(p.bio) ? p.bio : [p.bio]).map((para) => <p class="mt-4">{para}</p>)}
           {p.certs && (
             <>
               <h4 class="mt-4 text-base">Certifications and education</h4>
