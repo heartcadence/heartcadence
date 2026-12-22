@@ -1,40 +1,34 @@
 ---
-title: "Website certificates are the easy part. What else uses them?"
-description: "Phone systems, VPNs and email portals use certificates too. How to find the ones nobody tracks before the 100-day limit arrives in March 2027."
+title: "Which certificates exist for your domain? Check the public logs"
+description: "A free search of public certificate logs shows what has been issued for your domain. How to read the results, and what the search will miss."
 publishedDate: 2026-12-22
 author: Heart Cadence Inc.
 tags: [certificates, cyber-security]
 draft: true
 ---
-Your website is only one place your business uses certificates. Hosted phone systems, VPNs and email portals use them too, and they are easy to miss. From March 15, 2027, a new public certificate can last 100 days at most, and from March 15, 2029, 47 days ([CA/Browser Forum, ballot SC-081v3](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)). A certificate renewed by hand will need renewing about twice as often as it does today.
+You can see which public certificates have been issued for your domain in a few minutes, for free. Go to [crt.sh](https://crt.sh/), type your domain name and read the list. It is a useful first check before March 15, 2027, when the longest a new public certificate can last drops to 100 days ([CA/Browser Forum, ballot SC-081v3](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)).
 
-We checked our own domain first, and our website certificates renew automatically. That was the quick part. For what breaks when a certificate expires, and the full schedule, see [Certificates are moving to 47 days](/blog/certificates-moving-to-47-days/).
+We checked our own domain first. The certificates on our website renew automatically, so that part was quick.
 
-## Where do certificates hide?
+## Why is there a public list of your certificates?
 
-Look past the website:
+Certificate authorities record certificates in Certificate Transparency logs, which anyone can read. Chrome requires this of publicly trusted website certificates ([Chrome's policy](https://googlechrome.github.io/CertificateTransparency/ct_policy.html)). crt.sh is a search tool for those logs, run by the certificate company Sectigo.
 
-- hosted phone systems and contact centre platforms
-- VPN gateways, firewalls and load balancers
-- email and staff portals
-- cloud services, where the certificate sits in a console few people open
-- internal servers and devices that talk to each other
+## What should you look for in the results?
 
-For anything a provider runs for you, ask them who renews the certificate and who gets the warning.
+Check the names first. You may find a test server, a subdomain from an old project, or a certificate a supplier requested for you. For each name, ask whether the system still exists and who looks after it.
 
-## How can you find certificates nobody is tracking?
+Then check the end dates and the issuers. An issuer you do not recognise is worth a question to whoever manages your website or DNS. Expect repeats: one certificate can appear more than once, and every renewal adds a new entry.
 
-Start with the public logs. Browsers such as Chrome expect public website certificates to be recorded in [Certificate Transparency logs](https://googlechrome.github.io/CertificateTransparency/ct_policy.html), and [crt.sh](https://crt.sh/) is a free search of them. Enter your domain name. The results can include an old test server, a subdomain set up for a past project, or a certificate a supplier requested for you.
+## What will the search miss?
 
-The search has limits. It lists certificates that were issued, so some results may no longer be in use. It does not show certificates from your own internal certificate authority, and it will miss a system that runs under your provider's domain name instead of yours.
+Certificates from your own internal certificate authority are not there. A hosted phone system or portal that runs under your provider's domain name will not show up under yours either, so ask the provider who renews its certificate and who gets the warning.
 
-## What should you write down for each one?
-
-Four things: where it is installed, who issued it, when it ends, and who renews it. If the answer to the last one is a person and a calendar reminder, put that certificate at the top of your list.
+The list also shows what was issued, which is not the same as what is in use today. Treat it as a set of leads to follow up. To turn those leads into a full list, including VPNs, phone systems and internal servers, use our [certificate and key inventory guide](/blog/certificate-and-key-inventory/). For what breaks when a date is missed, see [Certificates are moving to 47 days](/blog/certificates-moving-to-47-days/).
 
 ## How can Heart Cadence help?
 
-Heart Cadence Inc. helps businesses find their certificates, sort out who owns them and decide what to automate. See our [cybersecurity services](/services/cybersecurity/), or [book a promotional free call](/book-a-call/) to go through your list.
+Heart Cadence Inc. can go through your results with you and help you decide which systems need an owner. See our [cybersecurity services](/services/cybersecurity/) or [book a promotional free call](/book-a-call/).
 
 This article reflects what was published at the date above.
 
