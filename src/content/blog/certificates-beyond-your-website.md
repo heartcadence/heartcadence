@@ -4,7 +4,7 @@ description: "A free search of public certificate logs shows what has been issue
 publishedDate: 2026-12-22
 author: Heart Cadence Inc.
 tags: [certificates, cyber-security]
-draft: true
+draft: false
 ---
 You can see which public certificates have been issued for your domain in a few minutes, for free. Go to [crt.sh](https://crt.sh/), type your domain name and read the list. It is a useful first check before March 15, 2027, when the longest a new public certificate can last drops to 100 days ([CA/Browser Forum, ballot SC-081v3](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)).
 
