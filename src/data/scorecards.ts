@@ -26,6 +26,7 @@ export interface Scorecard {
   extras: Extra[];
   bands: Band[];
   ctaHigh: { title: string; text: string };
+  resultFirst?: true; // show the result before asking for contact details; nothing is sent until that form is
 }
 
 // Answers and points. "Not sure" earns a little, since knowing you do not know is a start.
@@ -345,6 +346,66 @@ export const scorecards: Scorecard[] = [
         carrot: 'Your certificates are in good shape. The next step is a plan for changing encryption types when you need to.' },
     ],
     ctaHigh: { title: 'Get your renewal plan checked', text: 'Send us your certificate list and renewal setup, and we will point out the gaps before lifespans get shorter again.' },
+  },
+  {
+    slug: 'customer-experience',
+    resultFirst: true,
+    serviceAnchor: 'customer-experience',
+    serviceHref: '/services/customer-experience/',
+    serviceLabel: 'See our customer experience services',
+    cardTitle: 'Customer service check',
+    cardText: 'Twelve quick questions to see what to look at first: how people get through, how problems get fixed, or whether you can see why customers give up.',
+    title: 'What should your customer service fix first?',
+    metaTitle: 'Customer service scorecard',
+    description: 'Answer 12 quick questions about how people get through, how problems get fixed and whether you can see why customers give up. Free, about 2 minutes.',
+    lead: 'When customers give up, your reports may not say why. Answer 12 quick questions and see where to look first.',
+    gets: ['A score out of 100', 'Your score in 3 key areas', 'Practical tips for your weakest area', 'A printable report if you tell us where you work'],
+    resultTitle: 'customer service snapshot',
+    categories: [
+      { id: 'reach', name: 'Getting through', tips: [
+        { text: 'Find out how many people gave up last week, on the phone, in chat and anywhere else you can count. A rough number is enough to start.' },
+        { text: 'Draw a simple journey map for your most common request: how someone reaches you, each menu or transfer, and who answers in the end.' },
+        { text: 'List what your phone and contact tools cannot do today, and find the date the contract ends or support stops.' },
+      ]},
+      { id: 'work', name: 'Fixing the cause', tips: [
+        { text: 'Ask a few agents what they type or copy by hand every day. Start with what comes up most.' },
+        { text: 'Do a ticket workflow review: follow one common request from first contact to close, and mark every handoff and wait.' },
+        { text: 'Pick one reason people keep coming back, and name one person to find and fix the cause.' },
+      ]},
+      { id: 'know', name: 'Knowing why', tips: [
+        { text: 'Take the people who gave up last week and try to find out how many came back, and why. Whatever your system cannot tell you goes at the top of your list of gaps.' },
+        { text: 'Sketch a voice of the customer design on one page: where you hear from people, who reads it and who acts on it.' },
+        { text: 'Read or listen to a few contacts each week with a short checklist. Include some where the person had to come back.' },
+      ]},
+    ],
+    questions: [
+      { cat: 'reach', text: 'We know how many people give up before they reach someone.' },
+      { cat: 'reach', text: 'Most people reach someone who can help them without being transferred.' },
+      { cat: 'reach', text: 'Our phone and contact tools can route contacts the way we need them to.' },
+      { cat: 'work', text: 'When people keep contacting us about the same thing, someone is responsible for fixing the cause.' },
+      { cat: 'work', text: 'When a request moves to another team, the person does not have to explain it again.' },
+      { cat: 'work', text: 'Our agents enter each piece of information only once.' },
+      { cat: 'know', text: 'When a service number gets worse, our reports can show us why.' },
+      { cat: 'know', text: 'In the last 3 months, we changed something because of what customers told us.' },
+      { cat: 'know', text: 'Someone reviews a sample of our customer contacts for quality at least once a month.' },
+    ],
+    extras: [
+      { id: 'timing', text: 'When do you plan to make changes to your customer service?', options: ['Within 3 months', 'In 3 to 6 months', 'In 6 to 12 months', 'Just researching for now'] },
+      { id: 'obstacle', text: 'What is your biggest obstacle right now?', options: ['Not enough time or staff', 'Not sure where to start', 'Systems that do not connect', 'Locked into current contracts', 'Getting budget approved', 'Pressure to add AI before we are ready'] },
+      HELP,
+    ],
+    bands: [
+      { min: 0, name: 'Start with the basics',
+        stick: 'If you buy new technology before these gaps are understood, you can carry the same problems into the new system.',
+        carrot: 'You do not need a big project to begin. Start with the tips below.' },
+      { min: 50, name: 'Partly in place',
+        stick: 'The gaps that are left can mean people repeat themselves, or staff do by hand what a system should do.',
+        carrot: 'Some things are working. Work through the tips below before you add anything new.' },
+      { min: 80, name: 'Strong habits',
+        stick: 'The risk now is drift. Volumes shift, teams change and routing rules get old.',
+        carrot: 'Your answers show good habits. Check them again before your next contract or budget decision.' },
+    ],
+    ctaHigh: { title: 'Test your next step', text: 'Bring your plans to a short call. We will talk through what you want to change, and in what order.' },
   },
 ];
 

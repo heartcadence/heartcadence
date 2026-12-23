@@ -145,6 +145,8 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   const sorted = [...per].sort((a, b) => b.pct - a.pct);
   const best = sorted[0];
   const weak = sorted[sorted.length - 1];
+  // resultFirst only: with every area equal there is no strongest or weakest to name.
+  const tied = sc.resultFirst && per.every((p) => p.pct === per[0].pct);
 
   // PDF report built in the visitor's browser (KB-166). Only attached if it looks like a real, small PDF.
   const pdfB64 = typeof body.pdf === 'string' && body.pdf.length < MAX_PDF_B64 && body.pdf.startsWith('JVBERi0') && /^[A-Za-z0-9+/]+=*$/.test(body.pdf) ? body.pdf : '';
@@ -194,8 +196,9 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
     '',
     `Score: ${score} out of 100 (${band.name})`,
     ...per.map((p) => `- ${p.name}: ${p.pct}%`),
-    `Strongest area: ${best.name} (${best.pct}%)`,
-    `Area to work on: ${weak.name} (${weak.pct}%)`,
+    ...(tied
+      ? ['Your areas scored the same']
+      : [`Strongest area: ${best.name} (${best.pct}%)`, `Area to work on: ${weak.name} (${weak.pct}%)`]),
     '',
     'About them (not scored):',
     ...sc.extras.map((x) => `- ${x.text} ${qualifying[x.id] || '(no answer)'}`),
@@ -206,9 +209,13 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
     ...(call
       ? [
           'Call script:',
-          `1. Your strongest area was ${best.name}, at ${best.pct}%. That is a strong base.`,
-          `2. Your lowest area was ${weak.name}, at ${weak.pct}%.`,
-          '3. Would you like to improve your score?',
+          ...(tied
+            ? [`1. Your areas scored the same, at ${per[0].pct}%.`, '2. Would you like to improve your score?']
+            : [
+                `1. Your strongest area was ${best.name}, at ${best.pct}%. That is a strong base.`,
+                `2. Your lowest area was ${weak.name}, at ${weak.pct}%.`,
+                '3. Would you like to improve your score?',
+              ]),
           '',
         ]
       : []),
