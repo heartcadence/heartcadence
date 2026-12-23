@@ -1,9 +1,10 @@
 // Scorecard wizard engine (KB-154, KB-155, KB-156). Reads one scorecard from the JSON block on the page.
 // Flow: landing, contact details, scored questions, unscored questions, results.
+// resultFirst scorecards skip the contact step and ask for details under the results instead.
 // submitResults() saves to D1 and emails the lead notice with the PDF (KB-157, KB-166). KB-158 and KB-159 plug in on the server.
 import type { Scorecard } from '../data/scorecards';
 import { gaugeSvg, setNeedle } from '../lib/gauge';
-import { BOOKING_LINK } from '../site';
+import type { BookingLink } from '../lib/bookingLink';
 
 interface Answer { key: string; label: string; points: number }
 interface State {
@@ -16,11 +17,12 @@ interface State {
 const dataEl = document.getElementById('sc-data');
 const app = document.getElementById('sc-app');
 if (dataEl && app) {
-  const { scorecard: SC, answers: ANSWERS } = JSON.parse(dataEl.textContent || '{}') as { scorecard: Scorecard; answers: Answer[] };
+  const { scorecard: SC, answers: ANSWERS, booking: BOOKING_LINK } = JSON.parse(dataEl.textContent || '{}') as { scorecard: Scorecard; answers: Answer[]; booking: BookingLink };
   const landingHtml = app.innerHTML;
   const NQ = SC.questions.length;
   const NE = SC.extras.length;
   const LAST = 2 + NQ + NE;
+  const FIRST = SC.resultFirst ? 2 : 1; // first step after the landing page (step 1 is contact details)
   const preview = new URLSearchParams(location.search).has('preview');
   const fresh = (): State => ({ step: 0, contact: { name: '', email: '', company: '', tips: false, call: false }, answers: Array(NQ).fill(null), extras: {} });
   let S = fresh();
@@ -42,7 +44,9 @@ if (dataEl && app) {
     });
     const total = Math.round((S.answers.reduce((s, a) => s + pts(a), 0) / NQ) * 100);
     const sorted = [...per].sort((a, b) => b.pct - a.pct);
-    return { per, total, band: bandFor(total), best: sorted[0], weak: sorted[sorted.length - 1] };
+    // resultFirst only: with every area equal there is no strongest or weakest, so tips are for the first area.
+    const tied = Boolean(SC.resultFirst) && per.every((p) => p.pct === per[0].pct);
+    return { per, total, band: bandFor(total), tied, best: sorted[0], weak: tied ? per[0] : sorted[sorted.length - 1] };
   }
 
   function payload() {
@@ -82,7 +86,7 @@ if (dataEl && app) {
       const cta = ctaFor(r.total);
       const bytes = await buildReportPdf({
         sc: SC, total: r.total, bandName: r.band.name, carrot: r.band.carrot, stick: r.band.stick,
-        per: r.per, best: r.best, weak: r.weak, name: S.contact.name, company: S.contact.company,
+        per: r.per, best: r.best, weak: r.weak, tied: r.tied, name: S.contact.name, company: S.contact.company,
         ctaTitle: cta.title, ctaText: cta.text, bandStarts: SC.bands.map((b) => b.min),
       });
       if (pdfUrl) URL.revokeObjectURL(pdfUrl);
@@ -128,18 +132,24 @@ if (dataEl && app) {
     return `<div class="sc-prog"><div class="sc-progmeta"><span>${esc(label)}</span>${count}</div><div class="sc-track"><i style="width:${Math.round((Math.max(0, n - 1) / tot) * 100)}%"></i></div></div>`;
   }
 
-  function vContact() {
+  function contactFields() {
     const c = S.contact;
-    return `${progress('Your details')}<h2>Where should we send your results?</h2>
-<p class="sc-small">We use these details to prepare your report. You can download it as a PDF at the end.</p>
-<form id="sc-form" novalidate>
-<div class="sc-field"><label for="sc-name">Your name</label><input type="text" id="sc-name" autocomplete="name" value="${esc(c.name)}" aria-describedby="sc-e-name"><p class="sc-err" id="sc-e-name"></p></div>
-<div class="sc-field"><label for="sc-email">Work email</label><input type="email" id="sc-email" autocomplete="email" value="${esc(c.email)}" aria-describedby="sc-e-email"><p class="sc-err" id="sc-e-email"></p></div>
-<div class="sc-field"><label for="sc-company">Company</label><input type="text" id="sc-company" autocomplete="organization" value="${esc(c.company)}" aria-describedby="sc-e-company"><p class="sc-err" id="sc-e-company"></p></div>
+    const field = (id: 'name' | 'email' | 'company', label: string, type: string, fill: string) =>
+      `<div class="sc-field"><label for="sc-${id}">${label}</label><input type="${type}" id="sc-${id}" autocomplete="${fill}" value="${esc(c[id])}" aria-describedby="sc-e-${id}"><p class="sc-err" id="sc-e-${id}"></p></div>`;
+    return `${field('name', 'Your name', 'text', 'name')}
+${field('email', 'Work email', 'email', 'email')}
+${field('company', 'Company', 'text', 'organization')}
 <div class="sc-hp" aria-hidden="true"><label for="sc-website">Website</label><input type="text" id="sc-website" name="website" tabindex="-1" autocomplete="off"></div>
 <label class="sc-check"><input type="checkbox" id="sc-tips" ${c.tips ? 'checked' : ''}><span>Send me occasional tips and updates from Heart Cadence Inc. by email. I can unsubscribe at any time.</span></label>
 <label class="sc-check"><input type="checkbox" id="sc-call" ${c.call ? 'checked' : ''}><span>I would like a follow-up call from Heart Cadence Inc. about my results.</span></label>
-<p class="sc-small">Read how we use, store and delete your answers in our <a href="/privacy/" target="_blank" rel="noopener">privacy policy<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+<p class="sc-small">Read how we use, store and delete your answers in our <a href="/privacy/" target="_blank" rel="noopener">privacy policy<span class="sr-only"> (opens in a new tab)</span></a>.</p>`;
+  }
+
+  function vContact() {
+    return `${progress('Your details')}<h2>Where should we send your results?</h2>
+<p class="sc-small">We use these details to prepare your report. You can download it as a PDF at the end.</p>
+<form id="sc-form" novalidate>
+${contactFields()}
 <div class="sc-row sc-between"><button type="button" class="btn-secondary" data-back>Back</button><button type="submit" class="btn-primary">Start the questions</button></div>
 </form>`;
   }
@@ -167,8 +177,27 @@ if (dataEl && app) {
     const selfServe = (S.extras.help || '').startsWith('Do it myself');
     if (total >= SC.bands[SC.bands.length - 1].min) return SC.ctaHigh;
     return selfServe
-      ? { title: 'Keep going on your own', text: 'Work through the tips in your report. When you want a second opinion, we are a short call away.' }
+      ? { title: 'Keep going on your own', text: `Work through the tips ${SC.resultFirst ? 'on this page' : 'in your report'}. When you want a second opinion, we are a short call away.` }
       : { title: 'Talk it through with us', text: 'Book a short call. We will walk through your answers with you and help you close the gaps.' };
+  }
+
+  function previewHtml() {
+    return preview ? `<details class="sc-noprint sc-preview"><summary>Preview only: the record that will be saved</summary><p class="sc-small">Shown because the page address ends in ?preview.</p><pre>${esc(JSON.stringify(payload(), null, 2))}</pre></details>` : '';
+  }
+
+  const reportRow = (extra: string) => `<div class="sc-row sc-between sc-noprint"><p class="sc-small">Download your report to share with your team.</p>
+<div class="sc-row"><a class="btn-primary" id="sc-pdf" hidden>Download PDF report</a><button type="button" class="btn-secondary" id="sc-print">Print</button>${extra}</div></div>`;
+  const againButton = '<button type="button" class="btn-secondary" id="sc-again">Start over</button>';
+
+  // resultFirst only: the optional form under the results. Nothing is sent until it is submitted.
+  function vReport() {
+    return `<h3 id="sc-rhead" class="sc-noprint" tabindex="-1">Get the printable report</h3>
+<div id="sc-report" class="sc-noprint"><div class="sc-report"><p>Tell us where you work and we will prepare a PDF you can share with your team.</p>
+<form id="sc-form" novalidate>
+${contactFields()}
+<button type="submit" class="btn-primary">Get the report</button>
+</form></div></div>
+<div class="sc-row sc-noprint sc-again">${againButton}</div>`;
   }
 
   function vResults() {
@@ -190,15 +219,14 @@ if (dataEl && app) {
 <div class="sc-cats">${r.per.map((p) => `<div class="sc-cat"><div class="sc-catmeta"><b>${esc(p.name)}</b><span>${p.pct}%</span></div><div class="sc-bar"><div class="sc-fill sc-z${bandIndex(p.pct)}" data-w="${p.pct}"></div></div></div>`).join('')}</div></div>
 <div><h2 class="sc-rtitle">${first ? `${esc(first)}, here is your ` : 'Here is your '}${esc(SC.resultTitle)}</h2>
 <p class="sc-lead">${esc(r.band.carrot)}</p><p>${esc(r.band.stick)}</p>
-<div class="sc-split"><div class="sc-panel"><p class="sc-tag">Strongest area</p><p><b>${esc(r.best.name)}</b> <span class="sc-small">${r.best.pct}%</span></p></div><div class="sc-panel"><p class="sc-tag">Area to work on</p><p><b>${esc(r.weak.name)}</b> <span class="sc-small">${r.weak.pct}%</span></p></div></div></div>
+${r.tied ? '<div class="sc-panel"><p><b>Your areas scored the same</b></p></div>' : `<div class="sc-split"><div class="sc-panel"><p class="sc-tag">Strongest area</p><p><b>${esc(r.best.name)}</b> <span class="sc-small">${r.best.pct}%</span></p></div><div class="sc-panel"><p class="sc-tag">Area to work on</p><p><b>${esc(r.weak.name)}</b> <span class="sc-small">${r.weak.pct}%</span></p></div></div>`}</div>
 </div>
 <hr class="sc-hr">
 <div class="sc-split"><div><h3>Tips for ${esc(r.weak.name.toLowerCase())}</h3><div class="sc-panel"><ul class="sc-tips">${r.weak.tips.map(tip).join('')}</ul></div></div>
 <div><h3>${esc(cta.title)}</h3><p>${esc(cta.text)}</p><div class="sc-row sc-noprint">${buttons}</div></div></div>
 <hr class="sc-hr">
-<div class="sc-row sc-between sc-noprint"><p class="sc-small">Download your report to share with your team.</p>
-<div class="sc-row"><a class="btn-primary" id="sc-pdf" hidden>Download PDF report</a><button type="button" class="btn-secondary" id="sc-print">Print</button><button type="button" class="btn-secondary" id="sc-again">Start over</button></div></div>
-${preview ? `<details class="sc-noprint sc-preview"><summary>Preview only: the record that will be saved</summary><p class="sc-small">Shown because the page address ends in ?preview. This record is now saved and emailed to the lead mailbox. The visitor's results email and the CRM lead are not built yet (KB-158, KB-159).</p><pre>${esc(JSON.stringify(payload(), null, 2))}</pre></details>` : ''}`;
+${SC.resultFirst ? vReport() : `${reportRow(againButton)}
+${previewHtml()}`}`;
   }
 
   function render() {
@@ -218,7 +246,7 @@ ${preview ? `<details class="sc-noprint sc-preview"><summary>Preview only: the r
     if (s === LAST) {
       setNeedle(app!, score().total);
       requestAnimationFrame(() => requestAnimationFrame(() => app!.querySelectorAll<HTMLElement>('.sc-fill').forEach((f) => { f.style.width = `${f.dataset.w}%`; })));
-      if (!submitted) { submitted = true; submitResults(); }
+      if (!SC.resultFirst && !submitted) { submitted = true; submitResults(); }
     }
     app!.querySelector<HTMLElement>('h2')?.setAttribute('tabindex', '-1');
     app!.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
@@ -236,15 +264,24 @@ ${preview ? `<details class="sc-noprint sc-preview"><summary>Preview only: the r
     setTimeout(() => go(S.step + 1), 220);
   }
 
+  // Swaps the form for the same download row the other scorecards show, then saves and sends as they do.
+  function sendReport() {
+    if (submitted) return;
+    submitted = true;
+    document.getElementById('sc-report')!.innerHTML = reportRow('') + previewHtml();
+    document.getElementById('sc-rhead')!.focus({ preventScroll: true });
+    submitResults();
+  }
+
   app.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest('button');
     if (!t) return;
-    if (t.id === 'sc-start') return go(1);
+    if (t.id === 'sc-start') return go(FIRST);
     if (t.hasAttribute('data-back')) {
       if (S.step === 1) saveContact();
       const ta = document.getElementById('sc-free') as HTMLTextAreaElement | null;
       if (ta) S.extras.comments = ta.value.trim();
-      return go(S.step - 1);
+      return go(S.step === FIRST ? 0 : S.step - 1);
     }
     if (t.dataset.a) return pick(t, () => { S.answers[S.step - 2] = t.dataset.a!; });
     if (t.dataset.x) return pick(t, () => { const x = SC.extras[S.step - 2 - NQ]; S.extras[x.id] = x.options![Number(t.dataset.x)]; });
@@ -268,6 +305,7 @@ ${preview ? `<details class="sc-noprint sc-preview"><summary>Preview only: the r
     set('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email) ? '' : 'Please enter a valid email address.');
     set('company', c.company ? '' : 'Please enter your company name.');
     if (firstBad) document.getElementById(`sc-${firstBad}`)!.focus();
+    else if (SC.resultFirst) sendReport();
     else go(2);
   });
 

@@ -13,6 +13,7 @@ export interface ReportInput {
   per: { name: string; pct: number }[];
   best: { name: string; pct: number };
   weak: { name: string; pct: number; tips: Tip[] };
+  tied?: boolean; // every area scored the same: one box instead of strongest and weakest
   name: string;
   company: string;
   ctaTitle: string;
@@ -154,14 +155,19 @@ export async function buildReportPdf(r: ReportInput): Promise<Uint8Array> {
 
   // Strongest and weakest
   y -= 10;
-  const boxW = (W - 2 * M - 14) / 2;
-  const boxes: [string, { name: string; pct: number }][] = [['Strongest area', r.best], ['Area to work on', r.weak]];
-  boxes.forEach(([label, c], i) => {
-    const x = M + i * (boxW + 14);
-    page.drawRectangle({ x, y: y - 44, width: boxW, height: 44, color: C.alt });
-    page.drawText(label, { x: x + 12, y: y - 16, size: 9, font: sans, color: C.slate });
-    page.drawText(`${safe(bold, c.name)}  ${c.pct}%`, { x: x + 12, y: y - 33, size: 11.5, font: bold, color: C.navy });
-  });
+  if (r.tied) {
+    page.drawRectangle({ x: M, y: y - 44, width: W - 2 * M, height: 44, color: C.alt });
+    page.drawText('Your areas scored the same', { x: M + 12, y: y - 27, size: 11.5, font: bold, color: C.navy });
+  } else {
+    const boxW = (W - 2 * M - 14) / 2;
+    const boxes: [string, { name: string; pct: number }][] = [['Strongest area', r.best], ['Area to work on', r.weak]];
+    boxes.forEach(([label, c], i) => {
+      const x = M + i * (boxW + 14);
+      page.drawRectangle({ x, y: y - 44, width: boxW, height: 44, color: C.alt });
+      page.drawText(label, { x: x + 12, y: y - 16, size: 9, font: sans, color: C.slate });
+      page.drawText(`${safe(bold, c.name)}  ${c.pct}%`, { x: x + 12, y: y - 33, size: 11.5, font: bold, color: C.navy });
+    });
+  }
   y -= 70;
 
   // Tips for the weakest area
