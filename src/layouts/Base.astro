@@ -13,6 +13,10 @@ import { analytics } from '../lib/analytics-config';
 import AnnouncementBar from '../components/announcement/AnnouncementBar.astro';
 import { announcementOn, viaScript, viaStyle } from '../lib/announcement';
 // END announcement
+// BEGIN booking
+// Written out as a literal so the build drops the component when the switch is off (see src/pages/book-a-call.astro).
+const CampaignTags = import.meta.env.PUBLIC_FEATURE_BOOKING === 'true' ? (await import('../components/booking/CampaignTags.astro')).default : null;
+// END booking
 
 interface Props {
   title: string;
@@ -103,6 +107,9 @@ const canonical = Astro.props.canonicalUrl ?? new URL(Astro.url.pathname, SITE.u
       <slot />
     </main>
     <Footer lang={lang} />
+    {/* BEGIN booking */}
+    {CampaignTags && <CampaignTags />}
+    {/* END booking */}
     {/* BEGIN analytics */}
     {analyticsOn && <Analytics />}
     {/* END analytics */}

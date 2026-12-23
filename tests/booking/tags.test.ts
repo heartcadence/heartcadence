@@ -33,12 +33,12 @@ test('tags are added to links to the booking page only, and a value already in t
   assert.equal(addTags('/book-a-call/?from=cx', {}), '/book-a-call/?from=cx');
 });
 
-test('the page and the server use the same rule, and the landing page copies tags only when booking is on', () => {
+test('the page and the server use the same rule, and every page copies tags onto its booking links only when booking is on', () => {
   const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
   const page = read('src/scripts/booking.ts');
   assert.match(page, /const utm = tagsFromSearch\(location\.search\);/);
   assert.match(page, /answers: tagged \? \{\} : S\.answers, from, utm,/);
-  assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(page + read('src/components/landing/LandingPage.astro')), 'nothing is stored in the browser');
+  assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(page + read('src/components/booking/CampaignTags.astro')), 'nothing is stored in the browser');
   assert.match(read('functions/_lib/booking/validate.ts'), /const utm = readTags\(body\.utm\);/);
-  assert.match(read('src/components/landing/LandingPage.astro'), /if \(import\.meta\.env\.PUBLIC_FEATURE_BOOKING === 'true'\) \{\s+const tags = tagsFromSearch\(location\.search\);/);
+  assert.match(read('src/layouts/Base.astro'), /import\.meta\.env\.PUBLIC_FEATURE_BOOKING === 'true' \? \(await import\('\.\.\/components\/booking\/CampaignTags\.astro'\)\)/);
 });
