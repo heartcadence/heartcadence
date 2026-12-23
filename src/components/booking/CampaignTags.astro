@@ -1,0 +1,21 @@
+---
+// Copies the campaign tags (utm_) in this page's address onto its links to the booking page, so they reach the booking.
+// Loaded by src/layouts/Base.astro on every page, only when PUBLIC_FEATURE_BOOKING is "true". Nothing is stored in the browser.
+---
+<script>
+  import { addTags, tagsFromSearch } from '../../data/bookingTags';
+
+  const LINK = 'a[href^="/book-a-call"]';
+  const tags = tagsFromSearch(location.search);
+  if (Object.keys(tags).length > 0) {
+    const tag = (link: Element) => link.setAttribute('href', addTags(link.getAttribute('href') ?? '', tags));
+    document.querySelectorAll(LINK).forEach(tag);
+    // A link drawn later (a scorecard result, for example) is tagged as it is used. "contextmenu" covers "open in a new tab".
+    for (const type of ['click', 'auxclick', 'contextmenu']) {
+      document.addEventListener(type, (e) => {
+        const link = e.target instanceof Element ? e.target.closest(LINK) : null;
+        if (link) tag(link);
+      }, true);
+    }
+  }
+</script>

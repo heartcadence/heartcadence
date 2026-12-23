@@ -92,17 +92,8 @@ const rel = external ? 'noopener' : undefined;
   import { track } from '../../lib/track';
   import { hasAnalyticsConsent } from '../../lib/consent';
   import { readAttribution } from '../../lib/attribution';
-  import { addTags, tagsFromSearch } from '../../data/bookingTags';
 
-  // Online booking only: copy the campaign tags from this page's address onto its links to the booking page, so they reach the
-  // booking. Written as a literal so the build leaves it out when booking is off. Nothing is stored in the browser.
-  if (import.meta.env.PUBLIC_FEATURE_BOOKING === 'true') {
-    const tags = tagsFromSearch(location.search);
-    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/book-a-call"]')) {
-      link.setAttribute('href', addTags(link.getAttribute('href') ?? '', tags));
-    }
-  }
-
+  // The campaign tags are copied onto the booking links by src/components/booking/CampaignTags.astro, on every page.
   const root = document.querySelector<HTMLElement>('[data-lp-campaign]');
   if (root) {
     const base = () => ({ campaign: root.dataset.lpCampaign ?? '', variant: root.dataset.lpVariant ?? '', ...readAttribution(location.search) });

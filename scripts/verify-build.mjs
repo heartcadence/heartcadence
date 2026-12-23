@@ -185,6 +185,8 @@ const allowDraftWording = process.env.HCI_ALLOW_DRAFT_WORDING === 'true';
       text.includes('id="hci-analytics-config"') && 'Analytics.astro',
       r === 'book-a-call/index.html' && 'BookingFlow.astro',
       r.startsWith('lp/') && 'LandingPage.astro',
+      // Copies campaign tags onto booking links, so only on a page that has one (src/components/booking/CampaignTags.astro).
+      text.includes('href="/book-a-call') && 'CampaignTags.astro',
     ].filter(Boolean);
     let inline = 0;
     for (const [, attrs, body] of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
