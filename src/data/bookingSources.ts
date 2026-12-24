@@ -9,11 +9,31 @@ export interface BookingSource {
   description: string;
   /** What the call is about, in place of the visitor's answer. Shown in the calendar event, which the visitor also sees. */
   topic: string;
+  /** Changes to the booking page for visitors with this label. Leave it out to show the page as everyone else sees it. */
+  page?: BookingPageView;
+}
+
+export interface BookingPageView {
+  /** Replaces the line under the page heading. */
+  intro: string;
+  /** Leaves out the "If you sell to Government" tips. */
+  hideGovernmentTips: boolean;
+  /** On the last step, shows only what the visitor pays, without the normal price or the discount. */
+  hideNormalPrice: boolean;
 }
 
 export const BOOKING_SOURCES: Record<string, BookingSource> = {
   'post-quantum': { description: 'Post-quantum encryption landing page', topic: 'Getting ready for post-quantum encryption' },
-  'cx': { description: 'Customer experience leads page (sounding board)', topic: 'Customer experience tools: a talk-it-through call' },
+  'cx': {
+    description: 'Customer experience leads page (sounding board)',
+    topic: 'Customer experience tools: a talk-it-through call',
+    // This page is about how a service runs, for public service teams too, so it leaves out the price line and the bidding tips.
+    page: {
+      intro: 'Tell us how your service runs today. We will tell you where we would look first. There is no obligation.',
+      hideGovernmentTips: true,
+      hideNormalPrice: true,
+    },
+  },
   'it-pqc': { description: 'IT leads page (post-quantum risk and mitigation)', topic: 'Post-quantum encryption: where to start' },
 };
 

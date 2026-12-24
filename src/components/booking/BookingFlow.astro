@@ -19,6 +19,7 @@ const data = JSON.stringify({
   questions: BOOKING_QUESTIONS,
   // Only the labels; the page ignores any ?from= value not in this list.
   sources: Object.keys(BOOKING_SOURCES),
+  views: Object.fromEntries(Object.entries(BOOKING_SOURCES).flatMap(([label, s]) => (s.page ? [[label, s.page]] : []))),
   siteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '',
   email: SITE.email,
   draft,

@@ -29,6 +29,8 @@ export const BOOKING_COPY = {
     promoLabel: '100% promotional discount',
     total: 'You pay: $0',
     body: 'This first consult is normally $300. During this promotion it is free, with no obligation to work with us.',
+    // Used instead of the normal price, the discount and the body for a landing page with hideNormalPrice (bookingSources.ts).
+    bodyNoPrice: 'This is a promotional free call, with no obligation to work with us.',
     acknowledge: 'I accept',
     acknowledgeError: 'Please click I accept to continue.',
   },
