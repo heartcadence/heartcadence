@@ -23,10 +23,11 @@ const cards = [...scorecards].sort((a, b) => rank(a.slug) - rank(b.slug));
   />
 
   <section class="container-site">
+    <h2 class="sr-only">All scorecards</h2>
     <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {cards.map((c) => (
         <li class="card-hover rounded-[var(--radius-md)] bg-surface border border-border p-6 flex flex-col">
-          <h2 class="text-lg">{c.cardTitle}</h2>
+          <h3>{c.cardTitle}</h3>
           <p class="mt-2">{c.cardText}</p>
           <p class="mt-auto pt-4"><a href={`/scorecards/${c.slug}/`} class="btn-secondary">Take the scorecard<span class="sr-only">: {c.cardTitle.toLowerCase()}</span></a></p>
         </li>
