@@ -50,6 +50,9 @@ export interface FakeWorld {
   /** The calendar ids of the latest free/busy request. */
   freeBusyIds: string[];
   tokenFails: boolean;
+  /** Reading one event answers with this error status, or the network fails. */
+  eventGetStatus?: number;
+  eventGetThrows?: boolean;
   insertDelayMs: number;
   /** Swapped in by a test to see what the visitor was sent. */
   restore: () => void;
@@ -100,8 +103,10 @@ export function fakeWorld(now?: number): FakeWorld {
         return reply(200, { id: body.id, hangoutLink: `https://meet.example.invalid/${body.id.slice(0, 6)}` });
       }
       if (method === 'GET') {
+        if (w.eventGetThrows) throw new TypeError('fetch failed');
+        if (w.eventGetStatus) return reply(w.eventGetStatus, { error: { errors: [{ reason: 'backendError' }] } });
         const ev = w.events.get(eventId);
-        return ev ? reply(200, { id: eventId, status: ev.status, hangoutLink: `https://meet.example.invalid/${eventId.slice(0, 6)}` }) : reply(404, { error: { errors: [{ reason: 'notFound' }] } });
+        return ev ? reply(200, { id: eventId, status: ev.status, start: ev.body.start, end: ev.body.end, hangoutLink: `https://meet.example.invalid/${eventId.slice(0, 6)}` }) : reply(404, { error: { errors: [{ reason: 'notFound' }] } });
       }
     }
     if (url.host === 'gmail.googleapis.com') {

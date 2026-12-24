@@ -5,6 +5,7 @@ import { BOOKING } from './config.ts';
 import { activeStarts, maybeCleanUp } from './db.ts';
 import { getBusy, GoogleError } from './google.ts';
 import { getHost, HostConfigError, type Host } from './hosts.ts';
+import { syncWithCalendar } from './sync.ts';
 import { json, type Ctx } from './http.ts';
 import { generateSlots, groupByDate, overlapsBusy } from './time.ts';
 
@@ -25,7 +26,8 @@ export async function handleSlots({ env, waitUntil }: Ctx): Promise<Response> {
   const candidates = generateSlots(now, BOOKING);
   if (candidates.length === 0) return json(200, { ok: true, timeZone: BOOKING.timeZone, slotMinutes: BOOKING.slotMinutes, days: [] });
 
-  const first = candidates[0].start;
+  // From now, not from the first time on offer, so a booking inside the notice period is kept up to date too.
+  const first = now;
   const last = candidates[candidates.length - 1].start + SLOT_MS;
   let busy;
   try {
@@ -38,6 +40,8 @@ export async function handleSlots({ env, waitUntil }: Ctx): Promise<Response> {
   }
 
   const bufferMs = BOOKING.bufferMinutes * 60_000;
+  // Bookings deleted or moved on the calendar are put right before the held times are read.
+  await syncWithCalendar(env, host, env.BOOKING_DB, first, last + bufferMs, busy);
   let held: number[];
   try {
     // Widened by a slot and the buffer, so a booking just outside the list still keeps its break.

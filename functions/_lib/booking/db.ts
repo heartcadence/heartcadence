@@ -32,6 +32,24 @@ export async function activeStarts(db: D1Like, fromIso: string, toIso: string, s
   return results.map((r) => Date.parse(r.start_utc));
 }
 
+export interface ConfirmedSlot { id: string; start_utc: string; end_utc: string }
+
+// Confirmed bookings of one host that touch a stretch of time, for the calendar check in sync.ts.
+export async function confirmedBetween(db: D1Like, hostId: string, fromIso: string, toIso: string): Promise<ConfirmedSlot[]> {
+  const { results } = await db
+    .prepare(`SELECT id, start_utc, end_utc FROM bookings WHERE host_id = ? AND status = 'confirmed' AND end_utc > ? AND start_utc < ? ORDER BY start_utc`)
+    .bind(hostId, fromIso, toIso)
+    .all<ConfirmedSlot>();
+  return results;
+}
+
+// Both writes apply only if the row still says what was checked.
+export const markCancelled = (db: D1Like, row: ConfirmedSlot, nowIso: string) =>
+  db.prepare(`UPDATE bookings SET status = 'cancelled', updated_at = ? WHERE id = ? AND status = 'confirmed' AND start_utc = ?`).bind(nowIso, row.id, row.start_utc).run();
+
+export const moveBooking = (db: D1Like, row: ConfirmedSlot, startIso: string, endIso: string, nowIso: string) =>
+  db.prepare(`UPDATE bookings SET start_utc = ?, end_utc = ?, updated_at = ? WHERE id = ? AND status = 'confirmed' AND start_utc = ?`).bind(startIso, endIso, nowIso, row.id, row.start_utc).run();
+
 // A claim that was never finished (the Function stopped part way) must not hold its slot for ever.
 export const expireStale = (db: D1Like, nowIso: string, staleBeforeIso: string) =>
   db.prepare(`UPDATE bookings SET status = 'failed', updated_at = ? WHERE status = 'pending' AND created_at < ?`).bind(nowIso, staleBeforeIso).run();

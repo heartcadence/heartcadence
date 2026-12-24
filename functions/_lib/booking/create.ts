@@ -21,6 +21,7 @@ import { createEvent, findEvent, getBusy, GoogleError } from './google.ts';
 import { getHost, HostConfigError, type Host } from './hosts.ts';
 import { clean, hmacHex, isJson, json, MIN_IP_SECRET_LENGTH, sameOrigin, type Ctx, type D1Like, type Env } from './http.ts';
 import { isOfferedStart, overlapsBusy } from './time.ts';
+import { syncWithCalendar } from './sync.ts';
 import { verifyTurnstile } from './turnstile.ts';
 import { validateBody } from './validate.ts';
 
@@ -142,6 +143,8 @@ export async function handleCreate({ request, env, waitUntil }: Ctx): Promise<Re
   try {
     const busy = await getBusy(env, host, input.slotMs - bufferMs, endMs + bufferMs, 0);
     if (overlapsBusy(input.slotMs, endMs, busy, bufferMs)) return json(409, { ok: false, error: 'slot_unavailable' });
+    // The calendar is free here, so a confirmed booking still held around this time may have been deleted or moved.
+    await syncWithCalendar(env, host, db, input.slotMs - bufferMs, endMs + bufferMs, busy);
   } catch (e) {
     console.error('booking: calendar check failed:', e instanceof GoogleError ? e.reason : 'error');
     return json(503, { ok: false, error: 'calendar_unavailable' });
