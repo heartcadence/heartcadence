@@ -106,6 +106,28 @@ export async function findEvent(env: Env, host: Host, id: string): Promise<{ mee
   }
 }
 
+export type EventState = { gone: true } | { gone: false; startIso: string; endIso: string };
+
+// Where is this booking's event now? "gone" means deleted on the calendar: Google keeps a deleted event and answers for it
+// with status "cancelled" (or 410). Anything else that is not a clear answer throws, a 404 included, because that can also
+// mean the event is on another calendar or the calendar setting changed. Only the booking's own event is read, by its id.
+export async function getEventState(env: Env, host: Host, id: string): Promise<EventState> {
+  let ev: { status?: string; start?: { dateTime?: string }; end?: { dateTime?: string } };
+  try {
+    ev = await call(env, `/calendars/${encodeURIComponent(host.calendarId)}/events/${encodeURIComponent(id)}`, { query: { fields: 'status,start,end' }, signal: AbortSignal.timeout(5000) });
+  } catch (e) {
+    if (e instanceof GoogleError && e.status === 410) return { gone: true };
+    throw e;
+  }
+  if (ev.status === 'cancelled') return { gone: true };
+  const start = Date.parse(ev.start?.dateTime ?? '');
+  const end = Date.parse(ev.end?.dateTime ?? '');
+  // An event turned into an all-day one has no clock time to copy.
+  if (!(end > start)) throw new GoogleError(502, 'event_without_time');
+  // The same text form the database stores, so times compare correctly there.
+  return { gone: false, startIso: new Date(start).toISOString(), endIso: new Date(end).toISOString() };
+}
+
 export interface NewEvent {
   id: string;
   summary: string;
