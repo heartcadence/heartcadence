@@ -5,6 +5,7 @@
 // track('booking_confirmed') fires only after the server has said the booking is confirmed.
 import { track } from '../lib/track';
 import { tagsFromSearch } from '../data/bookingTags';
+import type { BookingPageView } from '../data/bookingSources';
 
 interface Question { id: string; label: string; help?: string; type: 'text' | 'textarea' | 'select'; required: boolean; maxLength: number; options?: string[] }
 interface Copy {
@@ -12,12 +13,12 @@ interface Copy {
   intro: string;
   questions: { heading: string; lead: string };
   details: { heading: string; lead: string };
-  promo: { heading: string; normalPrice: string; promoLabel: string; total: string; body: string; acknowledge: string; acknowledgeError: string };
+  promo: { heading: string; normalPrice: string; promoLabel: string; total: string; body: string; bodyNoPrice: string; acknowledge: string; acknowledgeError: string };
   time: { heading: string; lead: string; empty: string };
   confirmed: { heading: string; emailSent: string; emailNotSent: string };
   errors: Record<'unavailable' | 'slotTaken' | 'tooMany' | 'check' | 'robot' | 'busy', string>;
 }
-interface Data { copy: Copy; questions: Question[]; sources: string[]; siteKey: string; email: string; draft: boolean }
+interface Data { copy: Copy; questions: Question[]; sources: string[]; views: Record<string, BookingPageView>; siteKey: string; email: string; draft: boolean }
 type Step = 'details' | 'issue' | 'time' | 'confirm' | 'done';
 interface Day { date: string; slots: string[] }
 interface Slots { timeZone: string; slotMinutes: number; days: Day[] }
@@ -33,11 +34,18 @@ const dataEl = document.getElementById('bk-data');
 const app = document.getElementById('bk-app');
 
 if (dataEl && app) {
-  const { copy, questions, sources, siteKey, email: supportEmail, draft } = JSON.parse(dataEl.textContent || '{}') as Data;
+  const { copy, questions, sources, views, siteKey, email: supportEmail, draft } = JSON.parse(dataEl.textContent || '{}') as Data;
   const mailto = `mailto:${supportEmail}?subject=Book%20a%20call`;
   // The landing page the visitor came from, only if it is a listed label. Anything else in the address is dropped here.
   const fromParam = new URLSearchParams(location.search).get('from') ?? '';
   const from = sources.includes(fromParam) ? fromParam : '';
+  // Some landing pages change the words around the booking (bookingSources.ts, "page"). The page is built once for everyone, so it happens here.
+  const view = from ? views[from] : undefined;
+  if (view) {
+    const intro = document.getElementById('bk-intro');
+    if (intro) intro.textContent = view.intro;
+    if (view.hideGovernmentTips) document.getElementById('bk-gov-tips')?.remove();
+  }
   // Campaign tags from the address (bookingTags.ts). A tagged visitor, by label or by tag, is not asked the question.
   const utm = tagsFromSearch(location.search);
   const tagged = Boolean(from) || Object.keys(utm).length > 0;
@@ -224,9 +232,9 @@ if (dataEl && app) {
       ${alertPlain()}
       <p class="bk-when">${esc(labelFor(S.slot))}</p>
       <div class="bk-promo">
-        <div><s>${esc(p.normalPrice)}</s><strong>${esc(p.promoLabel)}</strong></div>
+        ${view?.hideNormalPrice ? '' : `<div><s>${esc(p.normalPrice)}</s><strong>${esc(p.promoLabel)}</strong></div>`}
         <p><strong>${esc(p.total)}</strong></p>
-        <p>${esc(p.body)}</p>
+        <p>${esc(view?.hideNormalPrice ? p.bodyNoPrice : p.body)}</p>
         <label class="bk-check" for="d-ack"><input type="checkbox" id="d-ack"${S.ack ? ' checked' : ''}${inv('ackPromo')}><span>${esc(p.acknowledge)}</span></label>
         ${err('ackPromo')}
       </div>

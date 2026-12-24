@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTrackSink, track } from '../../src/lib/track.ts';
-import { assertBookingCopyReady } from '../../src/data/bookingCopy.ts';
+import { BOOKING_COPY, assertBookingCopyReady } from '../../src/data/bookingCopy.ts';
 import { bookingQuestionsAreFinal } from '../../src/data/bookingQuestions.ts';
 import booking from '../../src/headers/booking.ts';
-import { knownSource } from '../../src/data/bookingSources.ts';
+import { BOOKING_SOURCES, knownSource } from '../../src/data/bookingSources.ts';
 import { tagsFromSearch } from '../../src/data/bookingTags.ts';
 import { EMAIL_PATTERN } from '../../functions/_lib/booking/http.ts';
 import { readFileSync } from 'node:fs';
@@ -67,4 +67,16 @@ test('the page and the server use the same email rule, and a plus tag passes bot
   assert.equal(m![1], String(EMAIL_PATTERN), 'the page rule is the server rule');
   for (const e of ['rstennett+x@example.invalid', 'first.last+tag@example.invalid']) assert.ok(EMAIL_PATTERN.test(e), e);
   for (const e of ['no-at-sign.example.invalid', 'a b@example.invalid', 'a@b', 'a@example.invalid, b@example.invalid']) assert.ok(!EMAIL_PATTERN.test(e), e);
+});
+
+test('a landing label can change the booking page: cx shows no normal price and no Government tips, the others are unchanged', () => {
+  assert.deepEqual(Object.keys(BOOKING_SOURCES).filter((label) => BOOKING_SOURCES[label].page), ['cx']);
+  const cx = BOOKING_SOURCES.cx.page!;
+  assert.equal(cx.hideNormalPrice && cx.hideGovernmentTips, true);
+  assert.ok(!/\$|300|normally/.test(cx.intro + BOOKING_COPY.promo.bodyNoPrice), 'no price in the words that replace it');
+  assert.match(BOOKING_COPY.promo.bodyNoPrice, /promotional free call/);
+  const src = readFileSync(new URL('../../src/scripts/booking.ts', import.meta.url), 'utf8');
+  assert.match(src, /const view = from \? views\[from\] : undefined;/, 'only a listed label picks a view');
+  const page = readFileSync(new URL('../../src/pages/book-a-call.astro', import.meta.url), 'utf8');
+  for (const id of ['bk-intro', 'bk-gov-tips']) assert.ok(page.includes(`'${id}'`) && src.includes(`'${id}'`), id);
 });
