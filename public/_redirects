@@ -1,0 +1,3 @@
+# The scorecards list lives on Resources. Exact paths only, so /scorecards/<name>/ pages are not touched.
+/scorecards /resources/ 301
+/scorecards/ /resources/ 301
