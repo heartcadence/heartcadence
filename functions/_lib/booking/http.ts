@@ -1,5 +1,6 @@
 // Shared plumbing for the booking Functions: settings type, JSON replies with security headers, request checks.
 import { flagOn } from '../../../src/lib/flags.ts';
+import { withTablePrefix } from '../table-prefix.js';
 
 interface D1Result { meta?: { changes?: number } }
 export interface D1Stmt {
@@ -15,6 +16,8 @@ export interface Env {
   // hci-scorecards-dev in Preview); booking uses only its own table there, never the scorecard one.
   // A separate binding name from the one the scorecards use, so each feature reaches only its own table.
   BOOKING_DB?: D1Like;
+  // Preview only: the dev copies of the HCI apps share one database, where the website's tables are scorecards_*.
+  TABLE_PREFIX?: string;
   PUBLIC_FEATURE_BOOKING?: string;
   GOOGLE_CALENDAR_ID?: string;
   // Optional JSON list naming the host (see hosts.ts). Unset = one host built from GOOGLE_CALENDAR_ID and the notify settings.
@@ -52,6 +55,10 @@ export const json = (status: number, body: unknown, extra: Record<string, string
   new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...extra } });
 
 export const bookingEnabled = (env: Env): boolean => flagOn({ PUBLIC_FEATURE_BOOKING: env.PUBLIC_FEATURE_BOOKING }, 'BOOKING');
+
+// Adds the table prefix where one is set (Preview). With none, as in Production, the request is left as it is.
+export const scopeDatabase = (ctx: Ctx): Ctx =>
+  ctx.env.TABLE_PREFIX ? { ...ctx, env: { ...ctx.env, BOOKING_DB: withTablePrefix(ctx.env.BOOKING_DB, ctx.env.TABLE_PREFIX) } } : ctx;
 
 // Runs a handler and turns anything it throws into a JSON reply, never a bare 500.
 export async function guard(ctx: Ctx, handler: () => Promise<Response>): Promise<Response> {
