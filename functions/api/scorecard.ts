@@ -12,10 +12,13 @@
 //   GMAIL_SENDER          variable, the mailbox that sends (the shared info mailbox)
 //   NOTIFY_TO             variable, where lead notices go (the shared info mailbox)
 import { scorecards, ANSWERS } from '../../src/data/scorecards';
+import { withTablePrefix } from '../_lib/table-prefix.js';
 
 interface D1Stmt { bind(...v: unknown[]): D1Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; run(): Promise<unknown> }
 interface Env {
   DB?: { prepare(sql: string): D1Stmt };
+  // Preview only: the dev copies of the HCI apps share one database, where this table is scorecards_submissions.
+  TABLE_PREFIX?: string;
   GMAIL_CLIENT_ID?: string;
   GMAIL_CLIENT_SECRET?: string;
   GMAIL_REFRESH_TOKEN?: string;
@@ -105,7 +108,8 @@ export async function cleanUp(db: NonNullable<Env['DB']>) {
   await db.prepare('UPDATE submissions SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < ?').bind(days30).run();
 }
 
-export const onRequestPost = async ({ request, env }: Ctx) => {
+export const onRequestPost = async ({ request, env: bound }: Ctx) => {
+  const env = bound.TABLE_PREFIX ? { ...bound, DB: withTablePrefix(bound.DB, bound.TABLE_PREFIX) } : bound;
   if (!env.DB) return json(503, { ok: false, error: 'Not set up yet' });
 
   const text = await request.text();
